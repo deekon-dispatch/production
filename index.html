@@ -123,7 +123,7 @@ video{width:100%;border-radius:12px;background:#000}
    DEEKON PRODUCTION CONTROL — phone & office app
    © 2026 Deekon Interiors. All rights reserved. Confidential.
    ===================================================================== */
-const APP_VERSION = '2.0.0';
+const APP_VERSION = '2.0.1';
 const SYNC_EVERY_MS = 8000, PULL_EVERY_MS = 20000;
 const RESULT_TEXT = { VALID: 'OK ✓', DUPLICATE: 'DUPLICATE', NOT_IN_MASTER: 'NOT IN LIST', WRONG_PROJECT: 'WRONG PROJECT', REJECTED: 'REJECTED', VOID: 'CLEARED' };
 const STATUS_TEXT = { DESIGNER_CHECK: 'Designer check', AWAITING_THICKNESS: 'Awaiting thickness', DESIGNER_DECISION: 'Designer decision',
@@ -179,7 +179,13 @@ async function api(action, data = {}, opts = {}) {
   catch (e) { setOnline(false); throw e; } finally { clearTimeout(timer); }
   let j; try { j = await res.json(); } catch (e) { setOnline(false); throw new Error('Server did not answer properly'); }
   setOnline(true);
-  if (!j.ok) throw new ApiError(j.error || 'Server error');
+  if (!j.ok) {
+    if (S.user && action !== 'login' && /^Wrong name or PIN|^Too many wrong PINs/.test(j.error || '')) {   // PIN changed elsewhere: log in again
+      localStorage.removeItem('dp_session'); S.user = null; setTimeout(() => go('login'), 50);
+      throw new ApiError('Your PIN has changed or is wrong. Please log in again.');
+    }
+    throw new ApiError(j.error || 'Server error');
+  }
   if (j.settings) S.settings = j.settings;
   return j;
 }
@@ -830,6 +836,8 @@ async function renderUsers() {
       m.querySelector('#uC').onclick = closeModal;
       m.querySelector('#uS').onclick = async e => { e.target.disabled = true;
         try { const j = await api('saveUser', { target: { name: m.querySelector('#uN').value.trim(), role: m.querySelector('#uR').value, pin: m.querySelector('#uP').value.trim(), active: u ? m.querySelector('#uA').checked : true } });
+          const nm = m.querySelector('#uN').value.trim(), np = m.querySelector('#uP').value.trim();
+          if (np && nm.toLowerCase() === S.user.name.toLowerCase()) { S.user.pin = np; localStorage.setItem('dp_session', JSON.stringify(S.user)); }
           users = j.users; closeModal(); toast('Saved'); draw(); }
         catch (er) { e.target.disabled = false; m.querySelector('#uE').innerHTML = `<div class="err">${esc(er instanceof ApiError ? er.message : 'No connection.')}</div>`; } };
     });
