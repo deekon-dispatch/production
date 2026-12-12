@@ -1,0 +1,909 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#1f3a5f">
+<meta name="mobile-web-app-capable" content="yes">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Deekon Production Control</title>
+<!-- © 2026 Deekon Interiors. All rights reserved. Confidential company property. Not for use by any other company. -->
+<style>
+:root{--navy:#1f3a5f;--navy2:#2c4f7c;--bg:#f2f4f7;--card:#fff;--ink:#1b1f24;--muted:#5f6b7a;--line:#dde2e8;
+  --ok:#1e8e3e;--okbg:#e6f4ea;--dup:#e37400;--dupbg:#fef3e2;--bad:#c5221f;--badbg:#fce8e6;--wrong:#7b1fa2;--wrongbg:#f3e5f5;--wait:#5f6b7a;--waitbg:#eef1f4}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,Arial,sans-serif;-webkit-tap-highlight-color:transparent}
+header{position:sticky;top:0;z-index:10;background:var(--navy);color:#fff;padding:10px 12px;display:flex;align-items:center;gap:8px}
+header .brand{font-weight:800;letter-spacing:.5px;font-size:15px;line-height:1.15}
+header .brand small{display:block;font-weight:600;opacity:.8;font-size:11px;letter-spacing:1.5px}
+header .sp{flex:1}
+.pill{display:inline-flex;align-items:center;gap:6px;border-radius:999px;padding:5px 10px;font-size:12px;white-space:nowrap;font-weight:700;background:rgba(255,255,255,.15);cursor:pointer;border:0;color:#fff}
+.pill .dot{width:9px;height:9px;border-radius:50%;background:#9aa5b1}
+.pill.on .dot{background:#5be37d}.pill.wait .dot{background:#ffb74d}.pill.off .dot{background:#ff6b6b}
+.hbtn{background:none;border:1px solid rgba(255,255,255,.35);color:#fff;border-radius:8px;padding:6px 10px;font-size:14px;cursor:pointer}
+main{max-width:1000px;margin:0 auto;padding:14px 12px 90px}
+h1{font-size:22px;margin:4px 0 12px}h2{font-size:18px;margin:20px 0 8px}h3{font-size:16px;margin:14px 0 6px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:12px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:12px;padding:12px 16px;font-size:16px;font-weight:700;cursor:pointer;background:var(--navy);color:#fff;min-height:48px}
+.btn.big{width:100%;font-size:19px;min-height:60px}.btn.sm{min-height:36px;padding:6px 12px;font-size:14px;border-radius:9px}
+.btn.sec{background:#fff;color:var(--navy);border:2px solid var(--navy)}
+.btn.green{background:var(--ok)}.btn.red{background:var(--bad)}.btn.orange{background:var(--dup)}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.row{display:flex;gap:10px;flex-wrap:wrap}.row>*{flex:1}
+.muted{color:var(--muted)}.small{font-size:13px}
+input[type=text],input[type=password],input[type=search],input[type=number],textarea,select{width:100%;font-size:17px;padding:11px;border:2px solid var(--line);border-radius:10px;background:#fff;font-family:inherit}
+input:focus,textarea:focus,select:focus{outline:none;border-color:var(--navy2)}
+label.f{display:block;font-size:13px;font-weight:700;color:var(--muted);margin:10px 0 4px}
+.users{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.users button{padding:18px 10px;font-size:18px;font-weight:700;border-radius:12px;border:2px solid var(--line);background:#fff;cursor:pointer}
+.users button small{display:block;font-size:12px;color:var(--muted);font-weight:600;margin-top:4px}
+.pad{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;max-width:340px;margin:12px auto}
+.pad button{font-size:28px;font-weight:700;padding:16px 0;border-radius:12px;border:2px solid var(--line);background:#fff;cursor:pointer}
+.pin{font-size:34px;letter-spacing:14px;text-align:center;min-height:48px;font-weight:800}
+.proj{display:block;width:100%;text-align:left;cursor:pointer}
+.proj .t{font-weight:800;font-size:17px}
+.bar{height:12px;background:#e6e9ee;border-radius:99px;overflow:hidden;margin:8px 0 4px}.bar>div{height:100%;background:var(--ok)}
+.tag{display:inline-block;font-size:12px;font-weight:800;border-radius:6px;padding:3px 8px;letter-spacing:.3px;white-space:nowrap}
+.st-DESIGNER_CHECK,.st-DESIGNER_DECISION{background:#e8f0fe;color:#1a56c4}
+.st-AWAITING_THICKNESS{background:var(--dupbg);color:#9a4f00}.st-AWAITING_GO_AHEAD{background:var(--wrongbg);color:var(--wrong)}
+.st-RELEASED{background:var(--okbg);color:var(--ok)}.st-APPROVED{background:var(--ok);color:#fff}.st-DISPATCHED{background:#eceff1;color:#455a64}
+.t-high{background:var(--badbg);color:var(--bad)}.t-med{background:var(--dupbg);color:#9a4f00}.t-ok{background:var(--okbg);color:var(--ok)}.t-info{background:#eceff1;color:#455a64}
+.banner{background:var(--bad);color:#fff;font-weight:900;letter-spacing:.5px;border-radius:12px;padding:12px 14px;margin:10px 0;text-align:center}
+.banner.ok{background:var(--ok)}
+.steps{display:flex;gap:4px;margin:10px 0;flex-wrap:wrap}
+.steps div{flex:1;min-width:90px;font-size:11px;font-weight:800;text-align:center;padding:6px 4px;border-radius:8px;background:#e6e9ee;color:var(--muted)}
+.steps div.done{background:var(--okbg);color:var(--ok)}.steps div.now{background:var(--navy);color:#fff}
+.result{border-radius:16px;padding:16px;text-align:center;border:3px solid transparent;min-height:150px;display:flex;flex-direction:column;justify-content:center}
+.result .big{font-size:34px;font-weight:900;letter-spacing:1px}
+.result .code{font-family:ui-monospace,Consolas,monospace;font-size:20px;font-weight:700;margin-top:4px;word-break:break-all}
+.result .det{font-size:16px;margin-top:6px}
+.r-VALID{background:var(--okbg);border-color:var(--ok);color:var(--ok)}
+.r-DUPLICATE{background:var(--dupbg);border-color:var(--dup);color:#9a4f00}
+.r-NOT_IN_MASTER,.r-REJECTED{background:var(--badbg);border-color:var(--bad);color:var(--bad)}
+.r-WRONG_PROJECT{background:var(--wrongbg);border-color:var(--wrong);color:var(--wrong)}
+.r-IDLE{background:#fff;border-color:var(--line);color:var(--muted)}
+.r-READY{background:var(--ok);color:#fff;border-color:var(--ok)}
+.r-ALLSCANNED{background:var(--okbg);border-color:var(--ok);color:var(--ok)}
+.flash{animation:fl .35s}@keyframes fl{0%{transform:scale(.97)}100%{transform:scale(1)}}
+.prog{display:flex;align-items:baseline;gap:10px;margin-top:12px}
+.prog .n{font-size:34px;font-weight:900}.prog .pct{margin-left:auto;font-size:26px;font-weight:900;color:var(--ok)}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:10px}
+.tile{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 6px;text-align:center;cursor:pointer}
+.tile b{display:block;font-size:26px;font-weight:900}.tile span{font-size:12px;color:var(--muted);font-weight:700}
+.tile.miss b{color:var(--bad)}.tile.dup b{color:var(--dup)}.tile.inv b{color:var(--wrong)}.tile.pend b{color:var(--wait)}
+.scanbox{position:relative;margin-top:12px}
+.scanbox input{font-family:ui-monospace,Consolas,monospace;font-size:20px;text-transform:uppercase;border-width:3px}
+.scanbox .st{font-size:13px;font-weight:700;margin-top:4px}.scanbox .st.ready{color:var(--ok)}.scanbox .st.lost{color:var(--bad)}
+.list{background:#fff;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.li{display:flex;gap:10px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line)}.li:last-child{border-bottom:0}
+.li .c{font-family:ui-monospace,Consolas,monospace;font-weight:700;font-size:15px}.li .m{font-size:13px;color:var(--muted)}.li .grow{flex:1;min-width:0}
+.s{font-size:12px;font-weight:800;border-radius:6px;padding:3px 7px;white-space:nowrap}
+.s-VALID,.s-OK{background:var(--okbg);color:var(--ok)}.s-DUPLICATE{background:var(--dupbg);color:#9a4f00}
+.s-NOT_IN_MASTER,.s-REJECTED,.s-OUT{background:var(--badbg);color:var(--bad)}.s-WRONG_PROJECT{background:var(--wrongbg);color:var(--wrong)}.s-VOID{background:#eceff1;color:#78909c}
+.sync{font-size:18px;width:22px;text-align:center}
+.grp{background:#eef1f5;font-weight:800;padding:9px 12px;border-bottom:1px solid var(--line);display:flex}.grp span{margin-left:auto;color:var(--bad)}
+.tw{overflow:auto;background:#fff;border:1px solid var(--line);border-radius:10px;margin:6px 0 10px}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:7px 8px;border-bottom:1px solid var(--line);vertical-align:top}
+th{background:#f6f7f9;font-size:12px;text-transform:uppercase;letter-spacing:.3px;color:var(--muted)}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+details.chk{background:#fff;border:1px solid var(--line);border-radius:12px;margin-bottom:8px}
+details.chk>summary{cursor:pointer;padding:12px;display:flex;gap:8px;align-items:center;font-weight:800;list-style:none}
+details.chk>summary::-webkit-details-marker{display:none}
+details.chk>summary .ttl{flex:1}details.chk .body{padding:0 12px 12px}
+.fix{font-size:14px;background:#f6f7f9;border-left:3px solid var(--navy2);padding:8px 10px;margin:8px 0;border-radius:4px}
+.note{background:#fff8e1;border:1px solid #ffe08a;border-radius:10px;padding:10px 12px;font-size:14px;margin:8px 0}
+.err{background:var(--badbg);border:1px solid #f4b4b0;color:#8a1512;border-radius:10px;padding:10px 12px;font-size:14px;margin:8px 0}
+.okbox{background:var(--okbg);border:1px solid #b7dfc0;color:#145c2b;border-radius:10px;padding:10px 12px;font-size:14px;margin:8px 0}
+.modal-bg{position:fixed;inset:0;background:rgba(0,0,0,.5);z-index:50;display:flex;align-items:flex-end;justify-content:center;padding:12px}
+.modal{background:#fff;border-radius:16px;padding:16px;width:100%;max-width:560px;max-height:92vh;overflow:auto}
+.toast{position:fixed;left:50%;bottom:18px;transform:translateX(-50%);background:#222;color:#fff;padding:12px 16px;border-radius:10px;z-index:60;font-weight:600;max-width:92vw;box-shadow:0 4px 16px rgba(0,0,0,.25)}
+video{width:100%;border-radius:12px;background:#000}
+.rd{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.rd input{text-align:center;font-size:20px;font-weight:700}
+.foot{margin-top:30px;font-size:12px;color:var(--muted);text-align:center}
+@media (max-width:420px){.tiles{grid-template-columns:repeat(2,1fr)}.result .big{font-size:28px}}
+</style>
+</head>
+<body>
+<header>
+  <div class="brand">DEEKON INTERIORS<small>PRODUCTION CONTROL</small></div>
+  <div class="sp"></div>
+  <button class="pill" id="syncPill" title="Upload status"><span class="dot"></span><span id="syncText">…</span></button>
+  <button class="hbtn" id="menuBtn" hidden>☰</button>
+</header>
+<main id="app"></main>
+<div id="modalRoot"></div>
+<script src="config.js"></script>
+<script>
+'use strict';
+/* =====================================================================
+   DEEKON PRODUCTION CONTROL — phone & office app
+   © 2026 Deekon Interiors. All rights reserved. Confidential.
+   ===================================================================== */
+const APP_VERSION = '2.0.0';
+const SYNC_EVERY_MS = 8000, PULL_EVERY_MS = 20000;
+const RESULT_TEXT = { VALID: 'OK ✓', DUPLICATE: 'DUPLICATE', NOT_IN_MASTER: 'NOT IN LIST', WRONG_PROJECT: 'WRONG PROJECT', REJECTED: 'REJECTED', VOID: 'CLEARED' };
+const STATUS_TEXT = { DESIGNER_CHECK: 'Designer check', AWAITING_THICKNESS: 'Awaiting thickness', DESIGNER_DECISION: 'Designer decision',
+  AWAITING_GO_AHEAD: 'Awaiting owner', RELEASED: 'Released', APPROVED: 'Dispatch approved', DISPATCHED: 'Dispatched' };
+const STEPS = ['DESIGNER_CHECK', 'AWAITING_THICKNESS', 'DESIGNER_DECISION', 'RELEASED', 'APPROVED', 'DISPATCHED'];
+const PRE_RELEASE = ['DESIGNER_CHECK', 'AWAITING_THICKNESS', 'DESIGNER_DECISION', 'AWAITING_GO_AHEAD'];
+const SCANNABLE = ['RELEASED', 'APPROVED'];
+const MAKERS = ['DESIGNER', 'OFFICE', 'OWNER'], FLOOR = ['SUPERVISOR', 'OFFICE', 'OWNER'];
+const NEEDS_YOU = { DESIGNER: ['DESIGNER_CHECK', 'DESIGNER_DECISION'], SUPERVISOR: ['AWAITING_THICKNESS', 'RELEASED', 'APPROVED'],
+  OWNER: ['AWAITING_GO_AHEAD'], OFFICE: ['DESIGNER_CHECK', 'DESIGNER_DECISION'], OPERATOR: ['RELEASED'] };
+
+const S = { user: null, settings: {}, screen: '', project: null, panels: [], panelMap: new Map(), checks: [], thickness: [], versions: [], log: [],
+  scans: [], byId: new Map(), valid: new Set(), counts: {}, serverInfo: null, lastPull: '', online: navigator.onLine, pendingAll: 0, lastResult: null };
+
+/* ---------------- helpers ---------------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pad2 = n => String(n).padStart(2, '0');
+function nowStr() { const d = new Date(); return `${d.getFullYear()}-${pad2(d.getMonth()+1)}-${pad2(d.getDate())} ${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}`; }
+function uuid() { if (crypto.randomUUID) return crypto.randomUUID(); return 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, c => { const r = Math.random()*16|0; return (c === 'x' ? r : (r&3|8)).toString(16); }); }
+function deviceId() { let d = localStorage.getItem('dp_device'); if (!d) { d = 'PH-' + uuid().slice(0, 8).toUpperCase(); localStorage.setItem('dp_device', d); } return d; }
+const serverUrl = () => localStorage.getItem('dp_server') || window.DEEKON_SERVER || '';
+const normCode = c => String(c == null ? '' : c).trim().toUpperCase().replace(/\s+/g, '');
+function toast(msg, ms = 2800) { const t = document.createElement('div'); t.className = 'toast'; t.textContent = msg; document.body.appendChild(t); setTimeout(() => t.remove(), ms); }
+const timeOnly = s => String(s || '').slice(11, 16);
+const ddmm = s => { const m = String(s || '').match(/^(\d{4})-(\d\d)-(\d\d)(.*)$/); return m ? `${m[3]}/${m[2]}/${m[1]}${m[4]}` : String(s || ''); };
+const has = roles => S.user && roles.includes(S.user.role);
+const chip = st => `<span class="tag st-${esc(st)}">${esc(STATUS_TEXT[st] || st)}</span>`;
+
+/* ---------------- storage ---------------- */
+function P(r) { return new Promise((res, rej) => { r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); }
+const DB = {
+  db: null,
+  open() { return new Promise((res, rej) => { const r = indexedDB.open('deekon-production', 1);
+    r.onupgradeneeded = () => { const d = r.result; d.createObjectStore('kv'); const s = d.createObjectStore('scans', { keyPath: 'scan_id' }); s.createIndex('project_id', 'project_id'); s.createIndex('sync', 'sync'); };
+    r.onsuccess = () => { this.db = r.result; res(); }; r.onerror = () => rej(r.error); }); },
+  get(k) { return P(this.db.transaction('kv').objectStore('kv').get(k)); },
+  set(k, v) { return P(this.db.transaction('kv', 'readwrite').objectStore('kv').put(v, k)); },
+  putScans(arr) { return new Promise((res, rej) => { const t = this.db.transaction('scans', 'readwrite'); const s = t.objectStore('scans'); arr.forEach(x => s.put(Object.assign({}, x))); t.oncomplete = () => res(); t.onerror = () => rej(t.error); t.onabort = () => rej(t.error); }); },
+  scansFor(pid) { return P(this.db.transaction('scans').objectStore('scans').index('project_id').getAll(pid)); },
+  pending() { return P(this.db.transaction('scans').objectStore('scans').index('sync').getAll('pending')); }
+};
+
+/* ---------------- server ---------------- */
+class ApiError extends Error {}
+async function api(action, data = {}, opts = {}) {
+  if (!serverUrl() || /PASTE_YOUR/.test(serverUrl())) throw new ApiError('Server address is not set. Edit config.js (see setup steps).');
+  const body = Object.assign({ action }, data);
+  if (opts.auth !== false && S.user) { body.user = S.user.name; body.pin = S.user.pin; }
+  const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), opts.timeout || 60000);
+  let res;
+  try { res = await fetch(serverUrl(), { method: 'POST', body: JSON.stringify(body), headers: { 'Content-Type': 'text/plain;charset=utf-8' }, redirect: 'follow', signal: ctl.signal }); }
+  catch (e) { setOnline(false); throw e; } finally { clearTimeout(timer); }
+  let j; try { j = await res.json(); } catch (e) { setOnline(false); throw new Error('Server did not answer properly'); }
+  setOnline(true);
+  if (!j.ok) throw new ApiError(j.error || 'Server error');
+  if (j.settings) S.settings = j.settings;
+  return j;
+}
+function setOnline(v) { S.online = v; renderPill(); }
+async function call(btn, fn) {          // run a server action from a button with feedback
+  if (btn) btn.disabled = true;
+  try { return await fn(); }
+  catch (e) { toast(e instanceof ApiError ? e.message : 'No connection to the server. Try again.', 4500); return null; }
+  finally { if (btn) btn.disabled = false; }
+}
+
+/* ---------------- sound, vibration, wake lock ---------------- */
+let AC = null;
+function unlockAudio() { try { if (!AC) AC = new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); } catch (e) {} }
+document.addEventListener('pointerdown', unlockAudio, true); document.addEventListener('keydown', unlockAudio, true);
+function tone(f, d, w = 0, v = .2) { if (!AC) return; try { const o = AC.createOscillator(), g = AC.createGain(); o.type = 'square'; o.frequency.value = f; g.gain.value = v; o.connect(g); g.connect(AC.destination); const t = AC.currentTime + w; o.start(t); o.stop(t + d); } catch (e) {} }
+function feedback(r) { const vib = p => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
+  if (r === 'VALID') { tone(1600, .07); vib(40); } else if (r === 'DUPLICATE') { tone(500, .15); tone(500, .15, .22); vib([200, 100, 200]); }
+  else { tone(260, .2); tone(260, .2, .28); tone(260, .2, .56); vib([300, 100, 300, 100, 300]); } }
+let wakeLock = null;
+async function keepAwake(on) { try { if (on && 'wakeLock' in navigator && !wakeLock) { wakeLock = await navigator.wakeLock.request('screen'); wakeLock.addEventListener('release', () => { wakeLock = null; }); } if (!on && wakeLock) { await wakeLock.release(); wakeLock = null; } } catch (e) {} }
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible' && S.screen === 'scan') keepAwake(true); });
+
+/* ---------------- project data on this device ---------------- */
+function setBundle(b) {
+  S.project = b.project; S.panels = b.panels || []; S.checks = b.checks || []; S.thickness = b.thickness || []; S.versions = b.versions || []; S.log = b.log || [];
+  S.panelMap = new Map(S.panels.map(p => [normCode(p.code), p])); S.serverInfo = b.project; S.lastPull = b.lastPull || '';
+}
+async function loadProjectLocal(pid) {
+  const b = await DB.get('project:' + pid); if (!b) return false;
+  setBundle(b);
+  const scans = (await DB.scansFor(pid)).filter(s => String(s.version) === String(S.project.active_version));
+  scans.sort((a, b) => String(a.scanned_at).localeCompare(String(b.scanned_at)));
+  S.scans = scans; S.byId = new Map(scans.map(s => [s.scan_id, s])); recompute(); return true;
+}
+async function downloadProject(pid) {
+  const j = await api('getProject', { project_id: pid });
+  await DB.set('project:' + pid, { project: j.project, panels: j.panels, checks: j.checks, thickness: j.thickness, versions: j.versions, log: j.log, lastPull: '' });
+  await loadProjectLocal(pid);
+  await mergeServerScans(j.scans, j.project);
+}
+async function mergeServerScans(list, info) {
+  const changed = [];
+  for (const r of list) {
+    let s = S.byId.get(r.scan_id);
+    if (s) { if (s.sync !== 'synced' || s.result !== r.result || s.info !== r.info) { Object.assign(s, { result: r.result, info: r.info, sync: 'synced', received_at: r.received_at }); changed.push(s); } }
+    else { s = { scan_id: r.scan_id, project_id: r.project_id, version: r.version, code: r.code, result: r.result, info: r.info, operator: r.operator, device_id: r.device_id, scanned_at: r.scanned_at, received_at: r.received_at, manual: r.manual === 'YES', sync: 'synced' };
+      S.scans.push(s); S.byId.set(s.scan_id, s); changed.push(s); }
+    if (r.received_at > S.lastPull) S.lastPull = r.received_at;
+  }
+  if (changed.length) await DB.putScans(changed);
+  if (info) {
+    S.serverInfo = info;
+    const b = await DB.get('project:' + S.project.project_id);
+    if (b) { b.project = Object.assign(b.project, info); b.lastPull = S.lastPull; await DB.set('project:' + S.project.project_id, b); }
+    S.project = Object.assign(S.project, info);
+  }
+  S.scans.sort((a, b) => String(a.scanned_at).localeCompare(String(b.scanned_at))); recompute();
+}
+function recompute() {
+  const valid = new Set(); let dup = 0, inv = 0, pend = 0;
+  for (const s of S.scans) { if (s.result === 'VOID') continue; if (s.result === 'VALID') valid.add(s.code); else if (s.result === 'DUPLICATE') dup++; else inv++; if (s.sync === 'pending') pend++; }
+  S.valid = valid; const total = S.panels.length; let found = 0; valid.forEach(c => { if (S.panelMap.has(c)) found++; });
+  S.counts = { total, valid: found, missing: Math.max(total - found, 0), dup, inv, pending: pend, pct: total ? Math.floor(found / total * 1000) / 10 : 0 };
+}
+
+/* ---------------- scanning ---------------- */
+function classify(code) {
+  if (S.panelMap.has(code)) return { result: S.valid.has(code) ? 'DUPLICATE' : 'VALID', info: '' };
+  const prefix = code.split('-')[0];
+  if (/^\d{8,}$/.test(prefix) && S.project.order_no && prefix !== String(S.project.order_no)) return { result: 'WRONG_PROJECT', info: 'Order ' + prefix };
+  return { result: 'NOT_IN_MASTER', info: '' };
+}
+async function handleScan(raw, opts = {}) {
+  const code = normCode(raw); if (!code || !S.project) return;
+  if (!SCANNABLE.includes(S.project.status)) { feedback('REJECTED'); toast('This project is not released. Scanning is not allowed.', 4000); return; }
+  const r = classify(code);
+  const scan = { scan_id: uuid(), project_id: S.project.project_id, version: String(S.project.active_version), code, result: r.result, info: r.info,
+    operator: S.user.name, device_id: deviceId(), scanned_at: nowStr(), manual: !!opts.manual, sync: 'pending', saved: false };
+  S.scans.push(scan); S.byId.set(scan.scan_id, scan); recompute(); S.lastResult = scan; feedback(r.result); renderScanLive(true);
+  try { await DB.putScans([scan]); scan.saved = true; } catch (e) { scan.saveFailed = true; toast('⚠ Could not save on phone! Storage problem.', 5000); }
+  renderScanLive(false); updatePendingAll(); setTimeout(syncNow, 300);
+}
+let syncing = false, lastPullAt = 0;
+async function updatePendingAll() { try { S.pendingAll = (await DB.pending()).length; } catch (e) {} renderPill(); }
+async function syncNow(force) {
+  if (syncing || !S.user) return; syncing = true;
+  try {
+    let pend = await DB.pending();
+    while (pend.length) {
+      const batch = pend.slice(0, 40);
+      const j = await api('submitScans', { scans: batch.map(s => ({ scan_id: s.scan_id, project_id: s.project_id, code: s.code, device_id: s.device_id, scanned_at: s.scanned_at, manual: s.manual })) });
+      const upd = []; let changed = false;
+      for (const r of j.results) {
+        const s = S.byId.get(r.scan_id) || batch.find(b => b.scan_id === r.scan_id); if (!s) continue;
+        if (s.result !== r.result && S.byId.has(s.scan_id)) { changed = true; toast(`Server: ${s.code} is ${RESULT_TEXT[r.result] || r.result}${r.info ? ' – ' + r.info : ''}`, 4000); }
+        s.result = r.result; s.info = r.info; s.sync = r.result === 'REJECTED' ? 'rejected' : 'synced'; upd.push(s);
+      }
+      await DB.putScans(upd); if (changed) force = true; if (!upd.length) break; pend = await DB.pending();
+    }
+    if (S.project && (force || Date.now() - lastPullAt > PULL_EVERY_MS) && ['scan', 'missing', 'project'].includes(S.screen) && SCANNABLE.includes(S.project.status)) {
+      lastPullAt = Date.now();
+      const j = await api('getScans', { project_id: S.project.project_id, since: S.lastPull }); await mergeServerScans(j.scans, j.project);
+    }
+    recompute();
+  } catch (e) { if (e instanceof ApiError) toast('Upload problem: ' + e.message, 4000); }
+  finally { syncing = false; await updatePendingAll(); if (S.screen === 'scan') renderScanLive(false); if (S.screen === 'project') renderDispatchBox(); }
+}
+setInterval(() => syncNow(false), SYNC_EVERY_MS);
+window.addEventListener('online', () => { setOnline(true); syncNow(true); });
+window.addEventListener('offline', () => setOnline(false));
+function renderPill() {
+  const p = $('#syncPill'), t = $('#syncText'); if (!p) return; p.className = 'pill'; const n = S.pendingAll || 0;
+  if (!S.online) { p.classList.add('off'); t.textContent = n ? `Offline · ${n} saved on phone` : 'Offline'; }
+  else if (n) { p.classList.add('wait'); t.textContent = `${n} waiting to upload`; }
+  else { p.classList.add('on'); t.textContent = 'Online · all uploaded'; }
+}
+$('#syncPill').onclick = () => { toast('Uploading…'); syncNow(true); };
+
+/* ---------------- modal & navigation ---------------- */
+function openModal(html, onMount) { const root = $('#modalRoot'); root.innerHTML = `<div class="modal-bg"><div class="modal">${html}</div></div>`;
+  root.querySelector('.modal-bg').addEventListener('click', e => { if (e.target.classList.contains('modal-bg')) closeModal(); }); if (onMount) onMount(root.querySelector('.modal')); }
+function closeModal() { if (camStop) camStop(); $('#modalRoot').innerHTML = ''; }
+const modalOpen = () => !!$('#modalRoot').innerHTML;
+function go(screen, arg) {
+  closeModal(); S.prevScreen = S.screen; S.screen = screen; keepAwake(screen === 'scan'); $('#menuBtn').hidden = !S.user; window.scrollTo(0, 0);
+  ({ login: renderLogin, projects: renderProjects, project: renderProject, scan: renderScan, missing: renderMissing, upload: renderUpload,
+     history: renderHistory, users: renderUsers, settings: renderSettings }[screen])(arg);
+}
+$('#menuBtn').onclick = () => {
+  openModal(`<h2 style="margin-top:0">${esc(S.user.name)} <span class="muted small">(${esc(S.user.role)})</span></h2>
+    <div class="row" style="flex-direction:column;gap:8px">
+      <button class="btn sec" data-go="projects">📋 Projects</button>
+      ${has(MAKERS) ? '<button class="btn sec" data-go="upload">⬆ New project (Haisun Excel)</button>' : ''}
+      ${has(['OFFICE', 'OWNER', 'SUPERVISOR', 'DESIGNER']) ? '<button class="btn sec" data-go="history">🗂 History (dispatched)</button>' : ''}
+      ${has(['OWNER']) ? '<button class="btn sec" data-go="users">👥 Users</button><button class="btn sec" data-go="settings">⚙ Settings</button>' : ''}
+      <button class="btn sec" id="mSync">⟳ Upload now</button>
+      <button class="btn sec" id="mAbout">ℹ About this phone</button>
+      <button class="btn red" id="mLogout">Log out</button></div>`, m => {
+    m.querySelectorAll('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go));
+    m.querySelector('#mSync').onclick = () => { closeModal(); toast('Uploading…'); syncNow(true); };
+    m.querySelector('#mAbout').onclick = () => openModal(`<h2 style="margin-top:0">About</h2><p class="small">App ${APP_VERSION} · Phone ID ${esc(deviceId())}<br>Waiting to upload: <b>${S.pendingAll}</b></p><p class="small muted">© 2026 Deekon Interiors. All rights reserved. For authorised Deekon staff only.</p><button class="btn sec big" onclick="closeModal()">Close</button>`);
+    m.querySelector('#mLogout').onclick = async () => { const n = (await DB.pending()).length;
+      if (n && !confirm(`${n} scans are not uploaded yet. They stay safely on this phone. Log out anyway?`)) return;
+      localStorage.removeItem('dp_session'); S.user = null; go('login'); };
+  });
+};
+
+/* =====================================================================
+   LOGIN
+   ===================================================================== */
+async function renderLogin() {
+  $('#app').innerHTML = `<h1>Who is using this phone?</h1><div id="ulist" class="muted">Loading names…</div>
+    <p class="foot">© 2026 Deekon Interiors. All rights reserved.<br>Confidential company property, for authorised Deekon Interiors staff only.</p>`;
+  let users = null;
+  try { users = (await api('users', {}, { auth: false })).users; await DB.set('users', users); }
+  catch (e) { if (e instanceof ApiError) { $('#ulist').innerHTML = `<div class="err">${esc(e.message)}</div>`; return; } users = await DB.get('users'); }
+  if (!users || !users.length) { $('#ulist').innerHTML = `<div class="err">Cannot reach the server and no names are saved on this phone yet. Connect to the internet once and try again.</div><p><button class="btn" onclick="go('login')">Try again</button></p>`; return; }
+  $('#ulist').className = '';
+  $('#ulist').innerHTML = `<div class="users">${users.map((u, i) => `<button data-i="${i}">${esc(u.name)}<small>${esc(u.role)}</small></button>`).join('')}</div>`;
+  $('#ulist').querySelectorAll('button').forEach(b => b.onclick = () => pinPad(users[b.dataset.i]));
+}
+function pinPad(u) {
+  let pin = '';
+  openModal(`<h2 style="margin:0;text-align:center">${esc(u.name)}</h2><p class="muted small" style="text-align:center;margin:4px 0">Enter your PIN</p>
+    <div class="pin" id="pinShow"></div><div class="pad">${[1,2,3,4,5,6,7,8,9,'⌫',0,'OK'].map(k => `<button data-k="${k}">${k}</button>`).join('')}</div><div id="pinErr"></div>`, m => {
+    const show = () => m.querySelector('#pinShow').textContent = '•'.repeat(pin.length);
+    m.querySelectorAll('.pad button').forEach(b => b.onclick = () => { const k = b.dataset.k;
+      if (k === '⌫') pin = pin.slice(0, -1); else if (k === 'OK') return tryLogin(u, pin, m); else if (pin.length < 8) pin += k; show(); });
+  });
+}
+async function hashPin(name, pin) { const buf = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(name.toLowerCase() + '|' + pin)); return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2, '0')).join(''); }
+async function tryLogin(u, pin, m) {
+  const err = m.querySelector('#pinErr'); err.innerHTML = '<p class="muted small" style="text-align:center">Checking…</p>';
+  const key = 'cred:' + u.name.toLowerCase();
+  try { S.user = { name: u.name, pin }; const j = await api('login'); S.user = { name: j.user.name, role: j.user.role, pin };
+    try { await DB.set(key, { h: await hashPin(u.name, pin), role: j.user.role }); await DB.set('settings', S.settings); } catch (e) {} }
+  catch (e) {
+    if (e instanceof ApiError) { S.user = null; err.innerHTML = `<div class="err">${esc(e.message)}</div>`; return; }
+    const c = await DB.get(key);
+    if (c && crypto.subtle && c.h === await hashPin(u.name, pin)) { S.user = { name: u.name, role: c.role, pin }; S.settings = (await DB.get('settings')) || {}; toast('Offline login'); }
+    else { S.user = null; err.innerHTML = '<div class="err">No internet, and this person has not logged in on this phone before.</div>'; return; }
+  }
+  localStorage.setItem('dp_session', JSON.stringify(S.user)); go('projects');
+}
+
+/* =====================================================================
+   PROJECT LIST
+   ===================================================================== */
+let projTimer = null;
+function projCard(p) {
+  const pre = PRE_RELEASE.includes(p.status);
+  return `<button class="card proj" data-id="${esc(p.project_id)}">
+    <div class="row" style="align-items:center"><div class="t" style="flex:3">${esc(p.project_name)}</div><div style="flex:0">${chip(p.status)}</div></div>
+    <div class="muted small">${esc(p.project_id)} · Order ${esc(p.order_no)}${p.customer ? ' · ' + esc(p.customer) : ''} · v${esc(p.active_version)}</div>
+    ${pre ? '<div class="small" style="color:var(--bad);font-weight:800;margin-top:4px">THICKNESS NOT CONFIRMED</div>' :
+      `<div class="bar"><div style="width:${Math.min(p.percent || 0, 100)}%"></div></div>
+       <div class="small"><b>${p.valid}</b> / ${p.total} scanned · <b style="color:var(--bad)">${p.missing}</b> missing${p.ready ? ' · <b style="color:var(--ok)">READY</b>' : ''}</div>`}
+  </button>`;
+}
+async function renderProjects() {
+  clearInterval(projTimer);
+  $('#app').innerHTML = `<h1>Projects</h1>${has(MAKERS) ? '<p><button class="btn big" id="newProj">⬆ New project — upload Haisun Excel</button></p>' : ''}<div id="plist" class="muted">Loading projects…</div>`;
+  const np = $('#newProj'); if (np) np.onclick = () => go('upload');
+  const draw = async () => {
+    let list = null, offline = false;
+    try { list = (await api('listProjects')).projects; await DB.set('projects', list); }
+    catch (e) { if (e instanceof ApiError) { $('#plist').innerHTML = `<div class="err">${esc(e.message)}</div>`; return; } list = await DB.get('projects'); offline = true; }
+    if (S.screen !== 'projects') return;
+    if (!list) { $('#plist').innerHTML = '<div class="err">No internet and no projects saved on this phone yet.</div>'; return; }
+    if (S.user.role === 'OPERATOR') list = list.filter(p => SCANNABLE.includes(p.status));
+    list = list.slice().reverse();
+    const mine = NEEDS_YOU[S.user.role] || [];
+    const needs = list.filter(p => mine.includes(p.status)), rest = list.filter(p => !mine.includes(p.status));
+    $('#plist').className = '';
+    $('#plist').innerHTML = (offline ? '<p class="note">Offline — showing the list saved on this phone.</p>' : '') +
+      (needs.length ? `<h2>Needs you (${needs.length})</h2>` + needs.map(projCard).join('') : '') +
+      (rest.length ? `<h2>${needs.length ? 'Other projects' : 'All projects'} (${rest.length})</h2>` + rest.map(projCard).join('') : '') +
+      (!list.length ? '<p class="muted">No projects yet.</p>' : '');
+    $('#plist').querySelectorAll('.proj').forEach(b => b.onclick = () => openProject(b.dataset.id));
+  };
+  await draw();
+  projTimer = setInterval(() => { if (S.screen === 'projects') draw(); else clearInterval(projTimer); }, 30000);
+}
+async function openProject(pid, screen) {
+  $('#app').innerHTML = '<h1>Opening project…</h1><p class="muted">Downloading the project to this device.</p>';
+  try { await downloadProject(pid); }
+  catch (e) { if (e instanceof ApiError || !(await loadProjectLocal(pid))) { $('#app').innerHTML = `<div class="err">Could not open the project: ${esc(e.message)}</div><p><button class="btn" onclick="go('projects')">Back</button></p>`; return; }
+    toast('Offline — using the copy saved on this device'); }
+  localStorage.setItem('dp_project', pid);
+  go(screen || (S.user.role === 'OPERATOR' ? 'scan' : 'project'));
+}
+async function refreshProject(screen) {
+  try { await downloadProject(S.project.project_id); } catch (e) { toast('Could not refresh: ' + e.message, 4000); }
+  go(screen || 'project');
+}
+
+/* =====================================================================
+   PROJECT HUB: status, checks, thickness, decisions, dispatch
+   ===================================================================== */
+function renderProject() {
+  const p = S.project, st = p.status, pre = PRE_RELEASE.includes(st);
+  const idx = STEPS.indexOf(st === 'AWAITING_GO_AHEAD' ? 'DESIGNER_DECISION' : st);
+  $('#app').innerHTML = `
+    <div class="row" style="align-items:center"><h1 style="flex:3;margin:0">${esc(p.project_name)}</h1>
+      ${SCANNABLE.includes(st) ? '<button class="btn" style="flex:0" id="toScan">Scan ▶</button>' : ''}</div>
+    <p class="muted small" style="margin:4px 0">${esc(p.project_id)} · Order ${esc(p.order_no)}${p.customer ? ' · ' + esc(p.customer) : ''} · ${esc(p.dealer)} · version ${esc(p.active_version)} · board ${esc(p.board_length)} × ${esc(p.board_width)} mm</p>
+    ${chip(st)}
+    <div class="steps">${STEPS.map((s, i) => `<div class="${i < idx ? 'done' : i === idx ? 'now' : ''}">${esc(STATUS_TEXT[s])}</div>`).join('')}</div>
+    ${pre ? '<div class="banner">THICKNESS NOT CONFIRMED — do not nest</div>' : st === 'RELEASED' ? '<div class="banner ok">RELEASED — ready for nesting</div>' : ''}
+    <div id="action"></div>
+    <div id="thBox"></div>
+    <div id="dispBox"></div>
+    <h2>Cutlist check (version ${esc(p.active_version)})</h2><div id="checkBox"></div>
+    <h2>Material order list</h2><div id="matBox"></div>
+    <h2>History of this project</h2><div id="logBox"></div>
+    <p><button class="btn sec" id="refresh">⟳ Refresh</button></p>`;
+  const ts = $('#toScan'); if (ts) ts.onclick = () => go('scan');
+  $('#refresh').onclick = () => refreshProject();
+  renderAction(); renderThickness(); renderDispatchBox(); renderChecks(); renderMaterial(); renderLog();
+  if (SCANNABLE.includes(st)) syncNow(true);
+}
+function lastLog(action) { return S.log.slice().reverse().find(l => l.action === action); }
+function renderAction() {
+  const p = S.project, st = p.status, el = $('#action'); let h = '';
+  const c1 = S.checks.find(c => c.check_no === '1');
+  const needNote = S.checks.filter(c => +c.check_no >= 2 && +c.check_no <= 8 && +c.count > 0 && !String(c.designer_note).trim());
+  if (st === 'DESIGNER_CHECK') {
+    h = `<div class="card"><b>Step 1 · Designer check.</b> The server has checked the cutlist (below).`;
+    if (c1 && +c1.count) h += `<div class="err"><b>${c1.count} data errors</b> (check 1). Fix them in Haisun and upload a new version.</div>`;
+    else if (needNote.length) h += `<div class="note">Add a note for each flagged check (${needNote.map(c => c.check_no).join(', ')}), or fix it in Haisun and upload a new version.</div>`;
+    else h += '<div class="okbox">All checks are clear or noted. Ready to send to the floor.</div>';
+    if (has(MAKERS)) h += `<div class="row" style="margin-top:10px"><button class="btn green" id="aConfirm" ${(c1 && +c1.count) || needNote.length ? 'disabled' : ''}>Confirm for floor ▶</button><button class="btn sec" id="aNewV">⬆ Upload new version</button></div>`;
+    else h += '<p class="muted small">Waiting for the designer.</p>';
+    h += '</div>';
+  } else if (st === 'AWAITING_THICKNESS') {
+    const done = S.thickness.filter(t => t.result).length;
+    h = `<div class="card"><b>Step 2 · Thickness.</b> After pressing, the supervisor measures one sample board of each type: <b>6 readings</b> (3 along each long edge), 2 decimals. Entered: <b>${done} / ${S.thickness.length}</b>.
+      ${has(FLOOR) ? '' : '<p class="muted small">Waiting for the supervisor.</p>'}</div>`;
+  } else if (st === 'DESIGNER_DECISION') {
+    const out = S.thickness.filter(t => t.result === 'OUT');
+    h = `<div class="card"><b>Step 3 · Designer decision.</b> ${out.length ? `<div class="err"><b>${out.length} board type(s) OUT</b> of ±${esc(S.settings.tolerance_mm)} mm: ${out.map(t => esc(t.board_type) + ' (avg ' + esc(t.average) + ')').join(', ')}.</div>` : '<div class="okbox">All board types are within tolerance.</div>'}`;
+    const rej = lastLog('GO_AHEAD_REJECTED'); if (rej && S.log.indexOf(rej) > S.log.indexOf(lastLog('GO_AHEAD_REQUESTED') || {})) h += `<div class="note">Owner rejected the go-ahead: ${esc(rej.note)}</div>`;
+    if (has(MAKERS)) h += out.length ? `<div class="row" style="margin-top:10px"><button class="btn sec" id="aNewV">⬆ New version (actual thickness)</button><button class="btn orange" id="aGo">Go ahead (needs owner)</button></div>` :
+      `<div class="row" style="margin-top:10px"><button class="btn green" id="aProceed">Proceed — release to nesting ▶</button></div>`;
+    else h += '<p class="muted small">Waiting for the designer.</p>';
+    h += '</div>';
+  } else if (st === 'AWAITING_GO_AHEAD') {
+    const req = lastLog('GO_AHEAD_REQUESTED');
+    h = `<div class="card"><b>Step 3 · Waiting for owner approval.</b><div class="note"><b>${esc(req ? req.by : '')}</b> asks to go ahead with board types out of tolerance:<br>“${esc(req ? req.note : '')}”</div>
+      ${has(['OWNER']) ? '<div class="row"><button class="btn green" id="aApprove">Approve go-ahead</button><button class="btn red" id="aReject">Reject</button></div>' : '<p class="muted small">Only the OWNER can approve.</p>'}</div>`;
+  } else if (st === 'RELEASED' && has(['OWNER'])) {
+    h = `<div class="card small">Released by ${esc(p.released_by)} on ${esc(ddmm(p.released_at))}. <button class="btn sm sec" id="aNewV">⬆ New version (owner)</button></div>`;
+  }
+  el.innerHTML = h;
+  const b = id => el.querySelector(id);
+  if (b('#aConfirm')) b('#aConfirm').onclick = e => call(e.target, async () => { await api('confirmForFloor', { project_id: p.project_id }); toast('Sent to the floor for thickness'); refreshProject(); });
+  if (b('#aNewV')) b('#aNewV').onclick = () => go('upload', { pid: p.project_id });
+  if (b('#aProceed')) b('#aProceed').onclick = e => { if (confirm('Release this project to nesting?')) call(e.target, async () => { await api('decide', { project_id: p.project_id, decision: 'PROCEED' }); toast('Released ✓'); refreshProject(); }); };
+  if (b('#aGo')) b('#aGo').onclick = () => reasonDialog('Go ahead with OUT boards', 'Why is it safe to go ahead? (the owner will see this)', 'Send to owner', async note => { await api('decide', { project_id: p.project_id, decision: 'GO_AHEAD', reason: note }); toast('Sent to owner'); refreshProject(); });
+  if (b('#aApprove')) b('#aApprove').onclick = () => reasonDialog('Approve go-ahead', 'Note (optional)', 'Approve', async note => { await api('ownerDecision', { project_id: p.project_id, approve: true, note }); toast('Approved — released'); refreshProject(); }, true);
+  if (b('#aReject')) b('#aReject').onclick = () => reasonDialog('Reject go-ahead', 'Why? (the designer will see this)', 'Reject', async note => { await api('ownerDecision', { project_id: p.project_id, approve: false, note }); toast('Rejected'); refreshProject(); });
+}
+function reasonDialog(title, label, okText, fn, optional) {
+  openModal(`<h2 style="margin-top:0">${esc(title)}</h2><label class="f">${esc(label)}</label><textarea id="rTxt" rows="4"></textarea><div id="rErr"></div>
+    <div class="row" style="margin-top:12px"><button class="btn sec" id="rC">Cancel</button><button class="btn" id="rOk">${esc(okText)}</button></div>`, m => {
+    m.querySelector('#rC').onclick = closeModal;
+    m.querySelector('#rOk').onclick = async e => { const v = m.querySelector('#rTxt').value.trim();
+      if (!optional && !v) { m.querySelector('#rErr').innerHTML = '<div class="err">Please write it.</div>'; return; }
+      e.target.disabled = true;
+      try { await fn(v); closeModal(); } catch (er) { e.target.disabled = false; m.querySelector('#rErr').innerHTML = `<div class="err">${esc(er instanceof ApiError ? er.message : 'No connection. Try again.')}</div>`; } };
+  });
+}
+
+/* ---------------- thickness ---------------- */
+function renderThickness() {
+  const el = $('#thBox'); if (!S.thickness.length) { el.innerHTML = ''; return; }
+  const st = S.project.status, canEnter = has(FLOOR) && ['AWAITING_THICKNESS', 'DESIGNER_DECISION'].includes(st);
+  el.innerHTML = `<h2>Board thickness (tolerance ±${esc(S.thickness[0].tolerance_mm || S.settings.tolerance_mm)} mm)</h2>` +
+    S.thickness.map((t, i) => `<div class="card" style="padding:12px">
+      <div class="row" style="align-items:center"><div style="flex:3"><b style="font-size:17px">${esc(t.board_type)}</b> <span class="muted small">declared ${esc(t.declared_mm)} mm${t.customer_supplied === 'YES' ? ' · customer-supplied' : ''}</span></div>
+        <div style="flex:0">${t.result ? `<span class="s s-${esc(t.result)}" style="font-size:15px">${esc(t.result)}</span>` : '<span class="tag t-info">Not entered</span>'}</div></div>
+      ${t.r1 ? `<div class="small" style="margin-top:6px">Side A: <b>${[t.r1, t.r2, t.r3].map(esc).join(' · ')}</b> &nbsp; Side B: <b>${[t.r4, t.r5, t.r6].map(esc).join(' · ')}</b></div>
+        <div style="margin-top:4px">Average <b>${esc(t.average)} mm</b> <span class="small muted">(min ${esc(t.min)}, max ${esc(t.max)}) · ${esc(t.entered_by)} ${esc(ddmm(t.entered_at))}</span></div>` : ''}
+      ${t.warning ? `<div class="small" style="color:#9a4f00;margin-top:4px">⚠ ${esc(t.warning)}</div>` : ''}
+      ${canEnter ? `<button class="btn sm ${t.result ? 'sec' : ''}" data-i="${i}" style="margin-top:8px">${t.result ? 'Re-enter readings' : 'Enter 6 readings'}</button>` : ''}</div>`).join('');
+  el.querySelectorAll('[data-i]').forEach(b => b.onclick = () => thicknessDialog(S.thickness[b.dataset.i]));
+}
+function thicknessDialog(t) {
+  const tol = Number(S.settings.tolerance_mm), dec = Number(t.declared_mm);
+  const old = [t.r1, t.r2, t.r3, t.r4, t.r5, t.r6];
+  openModal(`<h2 style="margin-top:0">${esc(t.board_type)}</h2><p class="small">Declared <b>${dec} mm</b> · tolerance ±${tol} mm. Measure one pressed sample board: 3 points along each long edge (near one end, middle, near the other end). 2 decimals.</p>
+    <label class="f">Side A</label><div class="rd">${[0,1,2].map(i => `<input type="number" step="0.01" inputmode="decimal" id="r${i}" value="${esc(old[i] || '')}">`).join('')}</div>
+    <label class="f">Side B</label><div class="rd">${[3,4,5].map(i => `<input type="number" step="0.01" inputmode="decimal" id="r${i}" value="${esc(old[i] || '')}">`).join('')}</div>
+    <label style="display:flex;gap:8px;align-items:center;margin-top:12px;font-weight:700"><input type="checkbox" id="cs" style="width:22px;height:22px" ${t.customer_supplied === 'YES' ? 'checked' : ''}> Customer-supplied board</label>
+    <div id="thPrev" style="margin-top:10px"></div><div id="thErr"></div>
+    <div class="row" style="margin-top:12px"><button class="btn sec" id="thC">Cancel</button><button class="btn" id="thOk">Save</button></div>`, m => {
+    const vals = () => [0,1,2,3,4,5].map(i => m.querySelector('#r' + i).value.trim());
+    const prev = () => { const v = vals().map(Number); if (vals().some(x => x === '')) { m.querySelector('#thPrev').innerHTML = '<span class="muted small">Enter all 6 readings.</span>'; return; }
+      const avg = Math.round(v.reduce((a, b) => a + b, 0) / 6 * 100) / 100, ok = Math.abs(avg - dec) <= tol + 1e-9, off = v.filter(x => Math.abs(x - dec) > tol + 1e-9).length;
+      m.querySelector('#thPrev').innerHTML = `<div class="${ok ? 'okbox' : 'err'}">Average <b>${avg.toFixed(2)} mm</b> → <b>${ok ? 'OK' : 'OUT'}</b>${off ? ` · ⚠ ${off} reading(s) outside ±${tol}` : ''}</div>`; };
+    m.querySelectorAll('input[type=number]').forEach(i => i.oninput = prev); prev();
+    m.querySelector('#thC').onclick = closeModal;
+    m.querySelector('#thOk').onclick = async e => {
+      if (vals().some(x => x === '' || !(Number(x) > 0))) { m.querySelector('#thErr').innerHTML = '<div class="err">All 6 readings are required.</div>'; return; }
+      e.target.disabled = true;
+      try { await api('saveThickness', { project_id: S.project.project_id, board_type: t.board_type, readings: vals().map(Number), customer_supplied: m.querySelector('#cs').checked });
+        closeModal(); toast('Saved'); refreshProject(); }
+      catch (er) { e.target.disabled = false; m.querySelector('#thErr').innerHTML = `<div class="err">${esc(er instanceof ApiError ? er.message : 'No connection. Try again.')}</div>`; }
+    };
+  });
+}
+
+/* ---------------- cutlist checks ---------------- */
+function tableHTML(t) {
+  if (!t.rows.length) return '';
+  return `<div class="tw"><table><tr>${t.head.map((h, i) => `<th class="${t.num.includes(i) ? 'n' : ''}">${esc(h)}</th>`).join('')}</tr>
+    ${t.rows.map(r => `<tr>${r.map((c, i) => `<td class="${t.num.includes(i) ? 'n' : ''}">${esc(c)}</td>`).join('')}</tr>`).join('')}</table></div>${t.cut ? '<p class="small muted">List shortened. See the full Haisun export.</p>' : ''}`;
+}
+function renderChecks() {
+  const el = $('#checkBox'), canNote = has(MAKERS) && S.project.status === 'DESIGNER_CHECK';
+  const list = S.checks.filter(c => +c.check_no >= 1 && +c.check_no <= 8).sort((a, b) => a.check_no - b.check_no);
+  const sav = S.checks.find(c => c.check_no === '10');
+  const fig = sav && sav.data.figures;
+  el.innerHTML = (fig ? `<p class="small">${fig.panels} panels · ${fig.boards ?? 'n/a'} boards planned · average board use ${fig.avg_use ?? 'n/a'}</p>` : '') +
+    list.map(c => { const d = c.data, n = +c.count, sev = n ? (d.sev === 'med' ? 'med' : 'high') : 'ok';
+      return `<details class="chk" ${n && !String(c.designer_note).trim() ? 'open' : ''}><summary><span class="ttl">${esc(c.check_no)}. ${esc(c.title)}</span>
+        ${c.designer_note ? '<span class="tag t-info">noted</span>' : ''}<span class="tag t-${sev}">${n ? n + ' found' : 'Clear'}</span></summary><div class="body">
+        <p class="small muted">${esc(d.lead)}</p>${n ? `<div class="fix"><b>What to do:</b> ${esc(d.fix)}</div>${(d.tables || []).map(tableHTML).join('')}` : '<p class="small" style="color:var(--ok)">No issues found.</p>'}
+        ${n && c.check_no !== '1' ? (canNote ? `<label class="f">Designer note (why this is kept, or what was done)</label><textarea rows="2" data-note="${esc(c.check_no)}">${esc(c.designer_note)}</textarea><button class="btn sm" data-save="${esc(c.check_no)}" style="margin-top:6px">Save note</button>`
+          : (c.designer_note ? `<div class="note"><b>Designer note:</b> ${esc(c.designer_note)} <span class="small muted">— ${esc(c.noted_by)}</span></div>` : '')) : ''}
+      </div></details>`; }).join('');
+  el.querySelectorAll('[data-save]').forEach(b => b.onclick = () => call(b, async () => {
+    const no = b.dataset.save, note = el.querySelector(`[data-note="${no}"]`).value.trim();
+    await api('saveNote', { project_id: S.project.project_id, check_no: no, note });
+    const c = S.checks.find(x => x.check_no === no); c.designer_note = note; c.noted_by = S.user.name;
+    const bnd = await DB.get('project:' + S.project.project_id); if (bnd) { bnd.checks = S.checks; await DB.set('project:' + S.project.project_id, bnd); }
+    toast('Note saved'); renderAction(); renderChecks();
+  }));
+}
+function renderMaterial() {
+  const el = $('#matBox'), m9 = S.checks.find(c => c.check_no === '9'), s10 = S.checks.find(c => c.check_no === '10');
+  if (!m9) { el.innerHTML = '<p class="muted">Not available.</p>'; return; }
+  const t = m9.data.tables;
+  el.innerHTML = `<p class="small muted">${esc(m9.data.lead)}</p>
+    <div class="row" style="align-items:flex-start"><div><h3>Boards</h3>${tableHTML(t[0])}</div><div><h3>Laminate sheets</h3>${tableHTML(t[1])}</div></div>
+    <h3>Edge band by material spec</h3>${tableHTML(t[2]) || '<p class="muted small">No edge banding in this cutlist.</p>'}
+    ${t[3] ? `<div class="err">Some banding does not match the band sizes (${esc(S.settings.band_sizes)} mm). Check these rows manually:</div>${tableHTML(t[3])}` : ''}
+    ${s10 ? `<h3>Saving if all fixes are applied: ${esc(s10.count)} boards, ${esc(s10.data.lam_saved)} laminate sheets</h3><p class="small muted">${esc(s10.data.lead)}</p>
+      <div class="row" style="align-items:flex-start"><div>${tableHTML(s10.data.tables[0])}</div><div>${tableHTML(s10.data.tables[1])}</div></div>` : ''}
+    <p><button class="btn sec" id="xMat">⬇ Download check & material report (Excel)</button></p>`;
+  $('#xMat').onclick = exportCheckReport;
+}
+function renderLog() {
+  const el = $('#logBox');
+  el.innerHTML = `<details class="chk"><summary><span class="ttl">Versions (${S.versions.length}) and log (${S.log.length})</span></summary><div class="body">
+    ${tableHTML({ head: ['Version', 'File', 'Uploaded by', 'On', 'Panels', 'State'], num: [4], rows: S.versions.map(v => [v.version, v.file_name, v.uploaded_by, ddmm(v.uploaded_at), v.panel_count, v.state]) })}
+    ${tableHTML({ head: ['When', 'Action', 'By', 'Note'], num: [], rows: S.log.slice().reverse().map(l => [ddmm(l.at), l.action.replace(/_/g, ' '), l.by, l.note]) })}</div></details>`;
+}
+
+/* ---------------- dispatch (released projects) ---------------- */
+function renderDispatchBox() {
+  const el = $('#dispBox'); if (!el || S.screen !== 'project') return;
+  const p = S.project, st = p.status;
+  if (!SCANNABLE.includes(st) && st !== 'DISPATCHED') { el.innerHTML = ''; return; }
+  const c = S.counts, info = S.serverInfo || p;
+  const exc = S.scans.filter(s => !['VALID', 'VOID'].includes(s.result)).slice().reverse();
+  let status;
+  if (st === 'DISPATCHED') status = `<div class="result r-READY"><div class="big">✓ DISPATCHED</div><div class="det">by ${esc(p.dispatched_by)} on ${esc(ddmm(p.dispatched_at))}</div></div>`;
+  else if (st === 'APPROVED') status = `<div class="result r-READY"><div class="big">✓ DISPATCH APPROVED</div><div class="det">by ${esc(info.approved_by)} on ${esc(ddmm(info.approved_at))}${info.approval_note ? '<br>Note: ' + esc(info.approval_note) : ''}</div></div>`;
+  else if (c.missing === 0 && c.pending === 0 && info.ready) status = '<div class="result r-READY"><div class="big">READY FOR DISPATCH</div><div class="det">All panels scanned and uploaded.</div></div>';
+  else status = `<div class="result r-IDLE"><div class="big" style="font-size:24px;color:var(--ink)">NOT READY</div><div class="det">${c.missing} panels missing${c.pending ? ` · ${c.pending} scans on this device not uploaded yet` : ''}</div></div>`;
+  const canApprove = st === 'RELEASED' && c.pending === 0 && (c.missing === 0 ? has(FLOOR) : has(['OWNER']));
+  el.innerHTML = `<h2>Dispatch</h2>${status}
+    <div class="prog"><span class="n">${c.valid}</span><span class="muted">/ ${c.total} panels</span><span class="pct">${c.pct}%</span></div>
+    <div class="bar" style="height:16px"><div style="width:${Math.min(c.pct, 100)}%"></div></div>
+    <div class="tiles"><div class="tile miss" id="dMiss"><b>${c.missing}</b><span>MISSING</span></div><div class="tile dup"><b>${c.dup}</b><span>DUPLICATE</span></div>
+      <div class="tile inv"><b>${c.inv}</b><span>INVALID</span></div><div class="tile pend"><b>${c.pending}</b><span>NOT UPLOADED</span></div></div>
+    <div class="row" style="margin-top:12px"><button class="btn sec" id="dMissBtn">Missing list</button><button class="btn sec" id="dExport">⬇ Dispatch report</button>
+      ${canApprove ? '<button class="btn green" id="dApprove">Approve dispatch</button>' : ''}
+      ${st === 'APPROVED' && has(FLOOR) ? '<button class="btn green" id="dDisp">Mark as dispatched</button>' : ''}</div>
+    ${st === 'RELEASED' && c.missing > 0 && !has(['OWNER']) && has(FLOOR) ? '<p class="note">Panels are missing: only the OWNER can approve this dispatch.</p>' : ''}
+    ${st === 'RELEASED' && has(['SUPERVISOR', 'OWNER']) ? '<p><button class="btn sm sec" id="dClear">Clear test scans</button></p>' : ''}
+    <h3>Exceptions (${exc.length})</h3>${exc.length ? tableHTML({ head: ['Time', 'Code', 'Result', 'By', 'Note'], num: [], rows: exc.slice(0, 200).map(s => [String(s.scanned_at).slice(5, 16), s.code, RESULT_TEXT[s.result] || s.result, s.operator, (s.info || '') + (s.manual ? ' (typed)' : '')]) }) : '<p class="muted small">No duplicate or invalid scans.</p>'}`;
+  el.querySelector('#dMiss').onclick = el.querySelector('#dMissBtn').onclick = () => go('missing');
+  el.querySelector('#dExport').onclick = exportDispatch;
+  const ap = el.querySelector('#dApprove'); if (ap) ap.onclick = () => reasonDialog('Approve dispatch', c.missing ? `${c.missing} panels are missing. Reason (required)` : 'Note (optional)', 'Approve',
+    async note => { await syncNow(true); await api('approve', { project_id: p.project_id, note }); toast('Dispatch approved ✓'); refreshProject(); }, !c.missing);
+  const dd = el.querySelector('#dDisp'); if (dd) dd.onclick = () => reasonDialog('Mark as dispatched', 'Vehicle no. / note (optional)', 'Mark dispatched',
+    async note => { await api('markDispatched', { project_id: p.project_id, note }); toast('Marked as dispatched'); go('projects'); }, true);
+  const cl = el.querySelector('#dClear'); if (cl) cl.onclick = () => reasonDialog('Clear test scans', 'All scans of this project will be marked CLEARED (kept in the history, not counted). Reason', 'Clear scans',
+    async note => { const j = await api('clearTestScans', { project_id: p.project_id, note }); toast(j.cleared + ' scans cleared'); refreshProject(); });
+}
+
+/* =====================================================================
+   SCAN SCREEN (unchanged flow from Dispatch Control)
+   ===================================================================== */
+let focusTimer = null, keyBuf = '';
+function renderScan() {
+  const p = S.project;
+  if (!SCANNABLE.includes(p.status)) { $('#app').innerHTML = `<div class="banner">THICKNESS NOT CONFIRMED</div><p>This project is not released yet (${esc(STATUS_TEXT[p.status] || p.status)}). Scanning starts after release.</p><button class="btn" onclick="go('projects')">Back</button>`; return; }
+  $('#app').innerHTML = `
+    <div class="row" style="align-items:center;margin-bottom:10px"><div style="flex:3"><div style="font-weight:800;font-size:18px">${esc(p.project_name)}</div><div class="muted small">Order ${esc(p.order_no)} · ${esc(p.project_id)} v${esc(p.active_version)}</div></div>
+      ${S.user.role !== 'OPERATOR' ? '<button class="btn sec" style="flex:0;padding:10px 14px;min-height:44px" id="toDetails">Details</button>' : ''}</div>
+    <div id="result"></div>
+    <div class="prog"><span class="n" id="pn"></span><span class="muted" id="pt"></span><span class="pct" id="pp"></span></div>
+    <div class="bar" style="height:16px"><div id="pbar"></div></div>
+    <div class="tiles"><div class="tile miss" id="tMiss"><b id="cMiss"></b><span>MISSING</span></div><div class="tile dup"><b id="cDup"></b><span>DUPLICATE</span></div>
+      <div class="tile inv"><b id="cInv"></b><span>INVALID</span></div><div class="tile pend"><b id="cPend"></b><span>NOT UPLOADED</span></div></div>
+    <div class="scanbox"><input type="text" id="scanInput" inputmode="none" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" placeholder="Ready — scan a panel label"><div class="st" id="scanState"></div></div>
+    <div class="row" style="margin-top:10px"><button class="btn sec" id="btnType">⌨ Type code</button><button class="btn sec" id="btnCam">📷 Camera</button><button class="btn" id="btnMissing">Missing list</button></div>
+    <h2>Last scans</h2><div class="list" id="recent"></div>`;
+  const inp = $('#scanInput');
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); const v = inp.value; inp.value = ''; if (v.trim()) handleScan(v); } });
+  inp.addEventListener('focus', scanStateUpdate); inp.addEventListener('blur', scanStateUpdate);
+  $('#scanState').onclick = () => inp.focus();
+  const td = $('#toDetails'); if (td) td.onclick = () => go('project');
+  $('#btnMissing').onclick = $('#tMiss').onclick = () => go('missing');
+  $('#btnType').onclick = typeCodeDialog; $('#btnCam').onclick = cameraDialog;
+  clearInterval(focusTimer);
+  focusTimer = setInterval(() => { if (S.screen !== 'scan') { clearInterval(focusTimer); return; } const a = document.activeElement;
+    if (!modalOpen() && (!a || !['INPUT', 'TEXTAREA', 'SELECT'].includes(a.tagName))) inp.focus(); scanStateUpdate(); }, 600);
+  inp.focus(); renderScanLive(false); syncNow(true);
+}
+document.addEventListener('keydown', e => {
+  if (S.screen !== 'scan' || modalOpen()) return; const t = e.target;
+  if (t && ['INPUT', 'TEXTAREA', 'SELECT'].includes(t.tagName)) return;
+  if (e.key === 'Enter' || e.key === 'Tab') { if (keyBuf) { e.preventDefault(); const v = keyBuf; keyBuf = ''; handleScan(v); } const inp = $('#scanInput'); if (inp) inp.focus(); return; }
+  if (e.key.length === 1 && !e.ctrlKey && !e.altKey && !e.metaKey) keyBuf += e.key;
+});
+function scanStateUpdate() { const st = $('#scanState'), inp = $('#scanInput'); if (!st || !inp) return;
+  if (document.activeElement === inp) { st.className = 'st ready'; st.textContent = '● Ready for scanner'; } else { st.className = 'st lost'; st.textContent = '● Tap here to continue scanning'; } }
+function panelLine(p) { return p ? `${esc(p.unit_cabinet)} · ${esc(p.module_name)} · ${esc(p.plate_name)} · ${esc(p.length)}×${esc(p.width)}×${esc(p.thickness)}` : ''; }
+function renderScanLive(flash) {
+  if (S.screen !== 'scan') return;
+  const c = S.counts, box = $('#result'), last = S.lastResult && S.byId.get(S.lastResult.scan_id), info = S.serverInfo || {};
+  let cls, html;
+  if (c.missing === 0 && c.total > 0 && (!last || last.result === 'VALID')) {
+    if (c.pending === 0 && info.ready) { cls = 'r-READY'; html = `<div class="big">✓ READY FOR DISPATCH</div><div class="det">All ${c.total} panels scanned and uploaded.<br>${info.status === 'APPROVED' ? 'Approved by ' + esc(info.approved_by) : 'Ask the supervisor to approve.'}</div>`; }
+    else { cls = 'r-ALLSCANNED'; html = `<div class="big">ALL ${c.total} SCANNED</div><div class="det">${c.pending ? `Uploading ${c.pending} scans — keep the phone connected.` : 'Checking with the server…'}</div>`; }
+  } else if (last) {
+    cls = 'r-' + last.result; const p = S.panelMap.get(last.code); let det = '';
+    if (last.result === 'VALID') det = panelLine(p);
+    else if (last.result === 'DUPLICATE') { const f = S.scans.find(s => s.code === last.code && s.result === 'VALID'); det = 'Already scanned' + (f ? ` at ${timeOnly(f.scanned_at)} by ${esc(f.operator)}` : '') + '<br>' + panelLine(p); }
+    else if (last.result === 'WRONG_PROJECT') det = `Belongs to <b>${esc(last.info || 'another project')}</b> — keep it aside`;
+    else if (last.result === 'NOT_IN_MASTER') det = 'This code is not in this project’s Haisun list. Keep the panel aside.';
+    else det = esc(last.info);
+    html = `<div class="big">${RESULT_TEXT[last.result] || last.result}</div><div class="code">${esc(last.code)}</div><div class="det">${det}</div>`;
+  } else { cls = 'r-IDLE'; html = '<div class="big" style="font-size:24px">Scan the first panel</div><div class="det">Point the scanner at a label and press the trigger.</div>'; }
+  box.className = 'result ' + cls; box.innerHTML = html;
+  if (flash) { box.classList.remove('flash'); void box.offsetWidth; box.classList.add('flash'); }
+  $('#pn').textContent = c.valid; $('#pt').textContent = '/ ' + c.total + ' panels'; $('#pp').textContent = c.pct + '%'; $('#pbar').style.width = Math.min(c.pct, 100) + '%';
+  $('#cMiss').textContent = c.missing; $('#cDup').textContent = c.dup; $('#cInv').textContent = c.inv; $('#cPend').textContent = c.pending;
+  const recent = S.scans.filter(s => s.device_id === deviceId() || s.operator === S.user.name).slice(-12).reverse();
+  $('#recent').innerHTML = recent.length ? recent.map(scanRow).join('') : '<div class="li muted">No scans yet</div>'; scanStateUpdate();
+}
+function syncIcon(s) { if (s.sync === 'synced') return '<span class="sync" title="Uploaded" style="color:var(--ok)">✓</span>'; if (s.sync === 'rejected') return '<span class="sync" title="Rejected by server" style="color:var(--bad)">✕</span>';
+  if (s.saveFailed) return '<span class="sync" style="color:var(--bad)">!</span>'; return '<span class="sync" title="Saved on phone, waiting to upload" style="color:var(--wait)">⏳</span>'; }
+function scanRow(s) { return `<div class="li">${syncIcon(s)}<div class="grow"><div class="c">${esc(s.code)}</div><div class="m">${timeOnly(s.scanned_at)} · ${esc(s.operator)}${s.manual ? ' · typed' : ''}${s.info ? ' · ' + esc(s.info) : ''}</div></div><span class="s s-${esc(s.result)}">${RESULT_TEXT[s.result] || esc(s.result)}</span></div>`; }
+function typeCodeDialog() {
+  openModal(`<h2 style="margin-top:0">Type the code</h2><p class="small muted">Use only when the barcode cannot be read. Type the number printed under the barcode.</p>
+    <input type="text" id="manCode" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="e.g. 2026090010-11-085L">
+    <div class="row" style="margin-top:12px"><button class="btn sec" id="manCancel">Cancel</button><button class="btn" id="manOk">Check</button></div>`, m => {
+    const i = m.querySelector('#manCode'); setTimeout(() => i.focus(), 50);
+    const ok = () => { const v = i.value; closeModal(); if (v.trim()) handleScan(v, { manual: true }); };
+    m.querySelector('#manOk').onclick = ok; m.querySelector('#manCancel').onclick = closeModal; i.addEventListener('keydown', e => { if (e.key === 'Enter') ok(); });
+  });
+}
+let camStop = null;
+async function cameraDialog() {
+  if (!('BarcodeDetector' in window)) { toast('Camera scanning is not supported in this browser. Use Chrome on Android.', 4000); return; }
+  let formats = ['code_128', 'code_39', 'ean_13', 'qr_code']; try { const sup = await BarcodeDetector.getSupportedFormats(); formats = formats.filter(f => sup.includes(f)); } catch (e) {}
+  const det = new BarcodeDetector({ formats });
+  openModal(`<h2 style="margin-top:0">Camera scan</h2><video id="cam" playsinline muted></video><p class="small muted" id="camMsg">Hold the label steady inside the picture.</p><button class="btn sec big" id="camClose">Done</button>`, async m => {
+    m.querySelector('#camClose').onclick = closeModal; let stream, alive = true, lastCode = '', lastAt = 0;
+    camStop = () => { alive = false; if (stream) stream.getTracks().forEach(t => t.stop()); camStop = null; };
+    try { stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' } }); const v = m.querySelector('#cam'); v.srcObject = stream; await v.play();
+      const loop = async () => { if (!alive) return; try { const codes = await det.detect(v); if (codes.length) { const code = normCode(codes[0].rawValue);
+        if (code && (code !== lastCode || Date.now() - lastAt > 2500)) { lastCode = code; lastAt = Date.now(); await handleScan(code); const r = S.lastResult; if (r) m.querySelector('#camMsg').innerHTML = `<b>${esc(code)}</b> → ${RESULT_TEXT[r.result]}`; } } } catch (e) {} setTimeout(loop, 250); };
+      loop(); } catch (e) { m.querySelector('#camMsg').textContent = 'Camera not available: ' + e.message; }
+  });
+}
+
+/* =====================================================================
+   MISSING PANELS
+   ===================================================================== */
+function renderMissing() {
+  $('#app').innerHTML = `<div class="row" style="align-items:center"><h1 style="flex:3;margin:0">Missing panels <span style="color:var(--bad)" id="mCount"></span></h1><button class="btn" style="flex:0" id="back">◀ Back</button></div>
+    <p class="muted small">${esc(S.project.project_name)} · grouped by unit. Find these panels and scan them.</p>
+    <input type="search" id="mSearch" placeholder="Search code, unit, plate name…"><div id="mList" style="margin-top:10px"></div>`;
+  const back = S.prevScreen === 'project' ? 'project' : 'scan';
+  $('#back').onclick = () => go(back);
+  const draw = () => {
+    const q = $('#mSearch').value.trim().toUpperCase(), miss = S.panels.filter(p => !S.valid.has(normCode(p.code)));
+    $('#mCount').textContent = `(${miss.length})`;
+    const shown = q ? miss.filter(p => [p.code, p.unit_cabinet, p.module_name, p.plate_name, p.plate_number].join(' ').toUpperCase().includes(q)) : miss;
+    const groups = new Map(); shown.forEach(p => { const k = p.unit_cabinet || '(no unit)'; if (!groups.has(k)) groups.set(k, []); groups.get(k).push(p); });
+    const unitNo = p => (String(p.code).split('-')[1] || '');
+    const keys = [...groups.keys()].sort((a, b) => unitNo(groups.get(a)[0]).localeCompare(unitNo(groups.get(b)[0])) || a.localeCompare(b));
+    $('#mList').innerHTML = !miss.length ? '<div class="result r-READY"><div class="big">Nothing missing ✓</div></div>' :
+      keys.map(k => `<div class="list" style="margin-bottom:10px"><div class="grp">${esc(k)}<span>${groups.get(k).length} missing</span></div>
+        ${groups.get(k).sort((a, b) => String(a.code).localeCompare(String(b.code))).map(p => `<div class="li"><div class="grow"><div style="font-weight:700">${esc(p.plate_name)} <span class="muted small">· ${esc(p.module_name)}</span></div>
+          <div class="m">${esc(p.length)} × ${esc(p.width)} × ${esc(p.thickness)} · Plate No ${esc(p.plate_number)} · ${esc(p.color)}</div><div class="c" style="font-size:13px">${esc(p.code)}</div></div></div>`).join('')}</div>`).join('');
+  };
+  $('#mSearch').oninput = draw; draw(); syncNow(true);
+}
+
+/* =====================================================================
+   NEW PROJECT / NEW VERSION — upload Haisun Excel
+   ===================================================================== */
+const HEAD_MAP = { code: 'code', unitcabinet: 'unit_cabinet', modulename: 'module_name', platename: 'plate_name', length: 'length', width: 'width',
+  thickness: 'thickness', thk: 'thickness', number: 'qty', qty: 'qty', quantity: 'qty', platenumber: 'plate_number', layoutnumber: 'layout_number', color: 'color', colour: 'color',
+  lengthincludebanding: 'length_banding', widthincludebanding: 'width_banding', orderno: 'order_no', dealername: 'dealer' };
+const headKey = h => String(h || '').toLowerCase().replace(/[^a-z0-9]/g, '');
+let upload = null;
+function loadXlsx() { if (window.XLSX) return Promise.resolve(); return new Promise((res, rej) => { const s = document.createElement('script'); s.src = 'xlsx.full.min.js'; s.onload = res; s.onerror = () => rej(new Error('Could not load the Excel module')); document.head.appendChild(s); }); }
+function renderUpload(arg) {
+  if (!has(MAKERS)) { go('projects'); return; }
+  upload = null; const ver = arg && arg.pid ? S.project : null;
+  $('#app').innerHTML = `<h1>${ver ? 'New version of ' + esc(ver.project_name) : 'New project'}</h1>
+    ${ver ? `<p class="note">Upload the corrected Haisun export (same order no. <b>${esc(ver.order_no)}</b>). It becomes version ${+ver.active_version + 1}; version ${esc(ver.active_version)} is kept as history and is never scanned. The checks run again${ver.status !== 'DESIGNER_CHECK' ? ' and the thickness must be entered again' : ''}.</p>` : ''}
+    <div class="card"><p style="margin-top:0"><b>1.</b> Choose the Excel file exported from Haisun (.xls or .xlsx).</p><input type="file" id="hFile" accept=".xls,.xlsx,.xlsm,.csv"></div><div id="hPrev"></div>`;
+  $('#hFile').onchange = async e => { const f = e.target.files[0]; if (!f) return; $('#hPrev').innerHTML = '<p class="muted">Reading file…</p>';
+    try { await loadXlsx(); upload = parseHaisun(XLSX.read(await f.arrayBuffer(), { type: 'array', cellText: true, cellDates: false }), f.name); drawUploadPreview(ver); }
+    catch (err) { $('#hPrev').innerHTML = `<div class="err">Could not read this file: ${esc(err.message)}</div>`; } };
+}
+function parseHaisun(wb, fileName) {
+  let best = null;
+  for (const sn of wb.SheetNames) { const rows = XLSX.utils.sheet_to_json(wb.Sheets[sn], { header: 1, raw: false, defval: '', blankrows: true });
+    for (let i = 0; i < Math.min(rows.length, 10); i++) { const keys = rows[i].map(headKey); if (keys.includes('code')) { best = { sn, rows, hi: i, keys }; break; } } if (best) break; }
+  if (!best) throw new Error('No column named "CODE" was found. Is this the Haisun export?');
+  const colOf = {}; best.keys.forEach((k, i) => { if (HEAD_MAP[k] && colOf[HEAD_MAP[k]] == null) colOf[HEAD_MAP[k]] = i; });
+  const panels = [], seen = new Map(); let blank = 0, dups = 0, skipped = 0;
+  for (let r = best.hi + 1; r < best.rows.length; r++) {
+    const row = best.rows[r]; if (!row || !row.some(v => String(v).trim() !== '')) continue;
+    const code = normCode(row[colOf.code]); if (code === 'CODE') { skipped++; continue; }
+    const p = { excel_row: r + 1 }; Object.keys(colOf).forEach(f => { p[f] = String(row[colOf[f]] == null ? '' : row[colOf[f]]).trim(); }); p.code = code;
+    if (!code) blank++; else if (seen.has(code)) dups++; else seen.set(code, 1);
+    panels.push(p);
+  }
+  const orders = [...new Set(panels.map(p => p.order_no).filter(Boolean))], dealers = [...new Set(panels.map(p => p.dealer).filter(Boolean))];
+  const missingCols = ['color', 'thickness', 'length', 'width', 'length_banding', 'width_banding', 'unit_cabinet', 'plate_name'].filter(f => colOf[f] == null);
+  return { fileName, sheet: best.sn, panels, blank, dups, orders, dealers, order: orders[0] || '', skipped, missingCols, units: new Set(panels.map(p => p.unit_cabinet)).size };
+}
+function drawUploadPreview(ver) {
+  const u = upload, problems = [], warns = [];
+  if (!u.panels.length) problems.push('No panels found.');
+  if (u.orders.length > 1) problems.push(`More than one order number in the file: ${u.orders.map(esc).join(', ')}.`);
+  if (!u.order) problems.push('No order number (OrderNO.) in the file.');
+  if (ver && u.order && u.order !== String(ver.order_no)) problems.push(`This file is order ${esc(u.order)}, but the project is order ${esc(ver.order_no)}.`);
+  if (u.blank) warns.push(`${u.blank} rows have no barcode (CODE). The check will list them as data errors.`);
+  if (u.dups) warns.push(`${u.dups} barcodes appear more than once. The check will list them as data errors.`);
+  if (u.skipped) warns.push(`${u.skipped} repeated heading row(s) were ignored.`);
+  if (u.missingCols.length) warns.push('Columns not found: ' + u.missingCols.join(', ') + '.');
+  const s = S.settings, defName = [u.dealers[0], u.order].filter(Boolean).join(' – ');
+  $('#hPrev').innerHTML = `<div class="card"><p style="margin-top:0"><b>2.</b> Check the file</p>
+    ${tableHTML({ head: ['', ''], num: [], rows: [['File', `${u.fileName} (sheet “${u.sheet}”)`], ['Panels', String(u.panels.length)], ['Order No', u.orders.join(', ') || '—'], ['Dealer', u.dealers.join(', ') || '—'], ['Units / cabinets', String(u.units)]] })}
+    ${problems.length ? `<div class="err"><b>Cannot upload:</b><br>${problems.join('<br>')}</div>` : ''}${warns.length ? `<div class="note">${warns.join('<br>')}</div>` : ''}</div>
+    ${problems.length ? '' : ver ? `<div class="card"><label class="f">Note for this version (what changed)</label><input type="text" id="vNote"><div id="cErr"></div>
+      <button class="btn big green" id="pCreate" style="margin-top:12px">Upload as version ${+ver.active_version + 1} (${u.panels.length} panels)</button></div>` :
+    `<div class="card"><p style="margin-top:0"><b>3.</b> Project details</p>
+      <label class="f">Project name</label><input type="text" id="pName" value="${esc(defName)}">
+      <label class="f">Customer</label><input type="text" id="pCust" placeholder="e.g. Mr. Saleem, Gachibowli">
+      <div class="row"><div><label class="f">Board length (mm)</label><input type="number" id="pBL" value="${esc(s.board_length || 2435)}"></div><div><label class="f">Board width (mm)</label><input type="number" id="pBW" value="${esc(s.board_width || 1215)}"></div></div>
+      <div id="cErr"></div><button class="btn big green" id="pCreate" style="margin-top:12px">Create project and run checks (${u.panels.length} panels)</button></div>`}`;
+  const b = $('#pCreate'); if (!b) return;
+  b.onclick = async () => {
+    const name = ver ? '' : $('#pName').value.trim();
+    if (!ver && !name) { $('#cErr').innerHTML = '<div class="err">Please enter a project name.</div>'; return; }
+    b.disabled = true; b.textContent = 'Uploading and checking… please wait';
+    try {
+      let pid;
+      if (ver) { await api('uploadVersion', { project_id: ver.project_id, panels: u.panels, file_name: u.fileName, note: $('#vNote').value.trim() }, { timeout: 180000 }); pid = ver.project_id; }
+      else { const j = await api('createProject', { project: { project_name: name, customer: $('#pCust').value.trim(), board_length: $('#pBL').value, board_width: $('#pBW').value, dealer: u.dealers[0] || '' }, panels: u.panels, file_name: u.fileName }, { timeout: 180000 }); pid = j.project_id; }
+      toast('Uploaded ✓ Opening the check…'); openProject(pid, 'project');
+    } catch (e) { b.disabled = false; b.textContent = 'Try again'; $('#cErr').innerHTML = `<div class="err">${esc(e instanceof ApiError ? e.message : 'No connection to the server. Try again.')}</div>`; }
+  };
+}
+
+/* =====================================================================
+   HISTORY, USERS, SETTINGS
+   ===================================================================== */
+async function renderHistory() {
+  $('#app').innerHTML = '<h1>History — dispatched projects</h1><input type="search" id="hq" placeholder="Search name, order no., dealer, customer…"><div id="hl" class="muted" style="margin-top:10px">Loading…</div>';
+  let list = [];
+  try { list = (await api('listProjects', { history: true })).projects.reverse(); } catch (e) { $('#hl').innerHTML = `<div class="err">${esc(e.message)}</div>`; return; }
+  const draw = () => { const q = $('#hq').value.trim().toUpperCase();
+    const shown = list.filter(p => !q || [p.project_name, p.order_no, p.dealer, p.customer, p.project_id].join(' ').toUpperCase().includes(q));
+    $('#hl').className = ''; $('#hl').innerHTML = shown.length ? shown.map(p => `<button class="card proj" data-id="${esc(p.project_id)}"><div class="t">${esc(p.project_name)}</div>
+      <div class="muted small">${esc(p.project_id)} · Order ${esc(p.order_no)} · ${esc(p.dealer)} · dispatched ${esc(ddmm(p.dispatched_at))} by ${esc(p.dispatched_by)}</div></button>`).join('') : '<p class="muted">Nothing found.</p>';
+    $('#hl').querySelectorAll('.proj').forEach(b => b.onclick = () => openProject(b.dataset.id, 'project')); };
+  $('#hq').oninput = draw; draw();
+}
+async function renderUsers() {
+  if (!has(['OWNER'])) { go('projects'); return; }
+  $('#app').innerHTML = '<h1>Users</h1><p><button class="btn" id="uAdd">+ Add user</button></p><div id="ul" class="muted">Loading…</div>';
+  let users = [];
+  const draw = () => { $('#ul').className = ''; $('#ul').innerHTML =
+    `<div class="tw"><table><tr><th>Name</th><th>Role</th><th>Active</th><th></th></tr>${users.map((u, i) => `<tr><td><b>${esc(u.name)}</b></td><td>${esc(u.role)}</td><td>${u.active ? 'Yes' : '<span style="color:var(--bad)">Blocked</span>'}</td><td><button class="btn sm sec" data-i="${i}">Edit</button></td></tr>`).join('')}</table></div>
+     <p class="small muted">To rename someone, add a new user and block the old name. Past scans keep the name that was used.</p>`;
+    $('#ul').querySelectorAll('[data-i]').forEach(b => b.onclick = () => userDialog(users[b.dataset.i])); };
+  const userDialog = u => openModal(`<h2 style="margin-top:0">${u ? 'Edit ' + esc(u.name) : 'Add user'}</h2>
+      <label class="f">Name</label><input type="text" id="uN" value="${esc(u ? u.name : '')}" ${u ? 'disabled' : ''}>
+      <label class="f">Role</label><select id="uR">${['OPERATOR', 'SUPERVISOR', 'DESIGNER', 'OFFICE', 'OWNER'].map(r => `<option ${u && u.role === r ? 'selected' : ''}>${r}</option>`).join('')}</select>
+      <label class="f">${u ? 'New PIN (leave empty to keep)' : 'PIN (4–8 digits)'}</label><input type="password" inputmode="numeric" id="uP" autocomplete="new-password">
+      ${u ? `<label style="display:flex;gap:8px;align-items:center;margin-top:12px;font-weight:700"><input type="checkbox" id="uA" style="width:22px;height:22px" ${u.active ? 'checked' : ''}> Active (can log in)</label>` : ''}
+      <div id="uE"></div><div class="row" style="margin-top:12px"><button class="btn sec" id="uC">Cancel</button><button class="btn" id="uS">Save</button></div>`, m => {
+      m.querySelector('#uC').onclick = closeModal;
+      m.querySelector('#uS').onclick = async e => { e.target.disabled = true;
+        try { const j = await api('saveUser', { target: { name: m.querySelector('#uN').value.trim(), role: m.querySelector('#uR').value, pin: m.querySelector('#uP').value.trim(), active: u ? m.querySelector('#uA').checked : true } });
+          users = j.users; closeModal(); toast('Saved'); draw(); }
+        catch (er) { e.target.disabled = false; m.querySelector('#uE').innerHTML = `<div class="err">${esc(er instanceof ApiError ? er.message : 'No connection.')}</div>`; } };
+    });
+  $('#uAdd').onclick = () => userDialog(null);
+  try { users = (await api('listUsers')).users; draw(); } catch (e) { $('#ul').innerHTML = `<div class="err">${esc(e.message)}</div>`; }
+}
+async function renderSettings() {
+  if (!has(['OWNER'])) { go('projects'); return; }
+  try { await api('settings'); } catch (e) {}
+  const s = S.settings;
+  const f = (k, label, help, attrs) => `<label class="f">${label}</label><input type="number" id="s_${k}" value="${esc(s[k])}" ${attrs}><div class="small muted">${help}</div>`;
+  $('#app').innerHTML = `<h1>Settings</h1><div class="card">
+    ${f('tolerance_mm', 'Thickness tolerance (± mm)', 'Average of the 6 readings vs declared. 0 to 0.5 mm.', 'step="0.05" min="0" max="0.5"')}
+    ${f('low_use_pct', 'Low-use board below (%)', 'Check 5 and 6.', 'min="5" max="90"')}
+    <label class="f">HDHMR may replace Ply (check 6)</label><select id="s_hdhmr_may_replace_ply"><option ${s.hdhmr_may_replace_ply === 'YES' ? 'selected' : ''}>YES</option><option ${s.hdhmr_may_replace_ply === 'NO' ? 'selected' : ''}>NO</option></select>
+    <div class="row"><div>${f('board_length', 'Default board length (mm)', '', '')}</div><div>${f('board_width', 'Default board width (mm)', '', '')}</div></div>
+    <label class="f">Edge band sizes (mm, comma separated)</label><input type="text" id="s_band_sizes" value="${esc(s.band_sizes)}"><div class="small muted">Used to split the Haisun banding totals into bands.</div>
+    ${f('band_wastage_pct', 'Edge band wastage (%)', 'Added to the edge band metres in the material list. Applies to new uploads.', 'min="0" max="50"')}
+    <div class="row"><div>${f('pin_attempts', 'Wrong PIN attempts before lock', '', 'min="3" max="20"')}</div><div>${f('lock_minutes', 'Lock time (minutes)', '', 'min="1" max="240"')}</div></div>
+    <div id="sE"></div><button class="btn big" id="sSave" style="margin-top:12px">Save settings</button></div><p class="small muted">Every change is recorded with your name and the time.</p>`;
+  $('#sSave').onclick = e => call(e.target, async () => {
+    const keys = ['tolerance_mm', 'low_use_pct', 'hdhmr_may_replace_ply', 'board_length', 'board_width', 'band_sizes', 'band_wastage_pct', 'pin_attempts', 'lock_minutes'];
+    const out = {}; keys.forEach(k => out[k] = $('#s_' + k).value);
+    await api('saveSettings', { settings: out }); await DB.set('settings', S.settings); toast('Settings saved ✓'); renderSettings();
+  });
+}
+
+/* =====================================================================
+   EXCEL REPORTS
+   ===================================================================== */
+async function exportCheckReport() {
+  try { await loadXlsx(); } catch (e) { toast(e.message); return; }
+  const p = S.project, wb = XLSX.utils.book_new(), add = (name, aoa) => XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(aoa), name.slice(0, 31));
+  add('Summary', [['Deekon Interiors — Cutlist check & material report'], [], ['Project', p.project_name], ['Project ID', p.project_id], ['Order No', p.order_no], ['Customer', p.customer], ['Dealer', p.dealer],
+    ['Version', p.active_version], ['Status', STATUS_TEXT[p.status] || p.status], ['Board size (mm)', p.board_length + ' x ' + p.board_width], ['Report created', ddmm(nowStr()) + ' by ' + S.user.name], [],
+    ['Check', 'Found', 'Designer note']].concat(S.checks.filter(c => +c.check_no <= 8).sort((a, b) => a.check_no - b.check_no).map(c => [c.check_no + '. ' + c.title, +c.count, c.designer_note])));
+  const m9 = S.checks.find(c => c.check_no === '9'), s10 = S.checks.find(c => c.check_no === '10');
+  if (m9) { const t = m9.data.tables; add('Boards', [t[0].head].concat(t[0].rows)); add('Laminates', [t[1].head].concat(t[1].rows)); add('Edge band', [t[2].head].concat(t[2].rows).concat(t[3] ? [[], ['Check manually'], t[3].head].concat(t[3].rows) : [])); }
+  if (s10) add('Saving', [s10.data.tables[0].head].concat(s10.data.tables[0].rows, [[]], [s10.data.tables[1].head], s10.data.tables[1].rows));
+  const rows = []; S.checks.filter(c => +c.check_no >= 1 && +c.check_no <= 8).forEach(c => (c.data.tables || []).forEach(t => { if (!t.rows.length) return; rows.push([c.check_no + '. ' + c.title]); rows.push(t.head); t.rows.forEach(r => rows.push(r)); rows.push([]); }));
+  add('Check details', rows.length ? rows : [['No issues found']]);
+  if (S.thickness.length) add('Thickness', [['Board type', 'Declared', 'R1', 'R2', 'R3', 'R4', 'R5', 'R6', 'Average', 'Result', 'Warning', 'Customer-supplied', 'By', 'On']]
+    .concat(S.thickness.map(t => [t.board_type, t.declared_mm, t.r1, t.r2, t.r3, t.r4, t.r5, t.r6, t.average, t.result, t.warning, t.customer_supplied, t.entered_by, ddmm(t.entered_at)])));
+  XLSX.writeFile(wb, `Check_${String(p.project_name).replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '_')}_v${p.active_version}.xlsx`);
+}
+async function exportDispatch() {
+  try { await loadXlsx(); } catch (e) { toast(e.message); return; }
+  const p = S.project, c = S.counts, info = S.serverInfo || p, first = new Map();
+  S.scans.forEach(s => { if (s.result === 'VALID' && !first.has(s.code)) first.set(s.code, s); });
+  const cols = ['code', 'unit_cabinet', 'module_name', 'plate_name', 'length', 'width', 'thickness', 'plate_number', 'layout_number', 'color'];
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['Deekon Interiors — Dispatch Report'], [], ['Project', p.project_name], ['Project ID', p.project_id], ['Order No', p.order_no], ['Version', p.active_version], ['Status', STATUS_TEXT[p.status]],
+    ['Approved by', info.approved_by || ''], ['Approved at', ddmm(info.approved_at)], ['Approval note', info.approval_note || ''], ['Dispatched', ddmm(p.dispatched_at) + ' ' + (p.dispatched_by || '')], [],
+    ['Total panels', c.total], ['Scanned', c.valid], ['Missing', c.missing], ['Duplicate scans', c.dup], ['Invalid / wrong project', c.inv], ['Report created', ddmm(nowStr()) + ' by ' + S.user.name]]), 'Summary');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([cols.concat(['SCAN STATUS', 'scanned_by', 'scanned_at'])].concat(S.panels.map(pp => { const f = first.get(normCode(pp.code)); return cols.map(k => String(pp[k] ?? '')).concat([f ? 'SCANNED' : 'MISSING', f ? f.operator : '', f ? ddmm(f.scanned_at) : '']); }))), 'Master List');
+  XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet([['scanned_at', 'code', 'result', 'note', 'operator', 'phone', 'typed']].concat(S.scans.map(s => [ddmm(s.scanned_at), s.code, RESULT_TEXT[s.result] || s.result, s.info || '', s.operator, s.device_id, s.manual ? 'YES' : '']))), 'Scans');
+  XLSX.writeFile(wb, `Dispatch_${String(p.project_name).replace(/[^\w\- ]+/g, '').trim().replace(/\s+/g, '_')}_${nowStr().slice(0, 10)}.xlsx`);
+}
+
+/* =====================================================================
+   START
+   ===================================================================== */
+(async function start() {
+  try { await DB.open(); } catch (e) { $('#app').innerHTML = '<div class="err">This browser cannot store data. Please use Google Chrome.</div>'; return; }
+  try { if (navigator.storage && navigator.storage.persist) navigator.storage.persist(); } catch (e) {}
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+  renderPill(); updatePendingAll();
+  const sess = localStorage.getItem('dp_session');
+  if (sess) { S.user = JSON.parse(sess); S.settings = (await DB.get('settings')) || {};
+    const pid = localStorage.getItem('dp_project');
+    if (pid && S.user.role === 'OPERATOR' && await loadProjectLocal(pid) && SCANNABLE.includes(S.project.status)) { go('scan'); syncNow(true); return; }
+    go('projects'); return; }
+  go('login');
+})();
+</script>
+</body>
+</html>
