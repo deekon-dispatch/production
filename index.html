@@ -123,7 +123,7 @@ video{width:100%;border-radius:12px;background:#000}
    DEEKON PRODUCTION CONTROL — phone & office app
    © 2026 Deekon Interiors. All rights reserved. Confidential.
    ===================================================================== */
-const APP_VERSION = '2.0.1';
+const APP_VERSION = '2.0.3';
 const SYNC_EVERY_MS = 8000, PULL_EVERY_MS = 20000;
 const RESULT_TEXT = { VALID: 'OK ✓', DUPLICATE: 'DUPLICATE', NOT_IN_MASTER: 'NOT IN LIST', WRONG_PROJECT: 'WRONG PROJECT', REJECTED: 'REJECTED', VOID: 'CLEARED' };
 const STATUS_TEXT = { DESIGNER_CHECK: 'Designer check', AWAITING_THICKNESS: 'Awaiting thickness', DESIGNER_DECISION: 'Designer decision',
@@ -259,15 +259,19 @@ function classify(code) {
   if (/^\d{8,}$/.test(prefix) && S.project.order_no && prefix !== String(S.project.order_no)) return { result: 'WRONG_PROJECT', info: 'Order ' + prefix };
   return { result: 'NOT_IN_MASTER', info: '' };
 }
-async function handleScan(raw, opts = {}) {
+// Scans are handled one at a time, in the order they arrive, so a fast second scan is judged after the first is counted.
+let scanQueue = Promise.resolve();
+function handleScan(raw, opts = {}) { const p = scanQueue.then(() => doScan(raw, opts)); scanQueue = p.catch(() => {}); return p; }
+async function doScan(raw, opts) {
   const code = normCode(raw); if (!code || !S.project) return;
   if (!SCANNABLE.includes(S.project.status)) { feedback('REJECTED'); toast('This project is not released. Scanning is not allowed.', 4000); return; }
   const r = classify(code);
   const scan = { scan_id: uuid(), project_id: S.project.project_id, version: String(S.project.active_version), code, result: r.result, info: r.info,
     operator: S.user.name, device_id: deviceId(), scanned_at: nowStr(), manual: !!opts.manual, sync: 'pending', saved: false };
-  S.scans.push(scan); S.byId.set(scan.scan_id, scan); recompute(); S.lastResult = scan; feedback(r.result); renderScanLive(true);
+  // Save on the phone first: the OK signal must never come for a scan a reload could lose.
   try { await DB.putScans([scan]); scan.saved = true; } catch (e) { scan.saveFailed = true; toast('⚠ Could not save on phone! Storage problem.', 5000); }
-  renderScanLive(false); updatePendingAll(); setTimeout(syncNow, 300);
+  S.scans.push(scan); S.byId.set(scan.scan_id, scan); recompute(); S.lastResult = scan; feedback(r.result); renderScanLive(true);
+  updatePendingAll(); setTimeout(syncNow, 300);
 }
 let syncing = false, lastPullAt = 0;
 async function updatePendingAll() { try { S.pendingAll = (await DB.pending()).length; } catch (e) {} renderPill(); }
@@ -277,7 +281,7 @@ async function syncNow(force) {
     let pend = await DB.pending();
     while (pend.length) {
       const batch = pend.slice(0, 40);
-      const j = await api('submitScans', { scans: batch.map(s => ({ scan_id: s.scan_id, project_id: s.project_id, code: s.code, device_id: s.device_id, scanned_at: s.scanned_at, manual: s.manual })) });
+      const j = await api('submitScans', { scans: batch.map(s => ({ scan_id: s.scan_id, project_id: s.project_id, version: s.version, code: s.code, device_id: s.device_id, scanned_at: s.scanned_at, manual: s.manual })) });
       const upd = []; let changed = false;
       for (const r of j.results) {
         const s = S.byId.get(r.scan_id) || batch.find(b => b.scan_id === r.scan_id); if (!s) continue;
@@ -482,7 +486,8 @@ function renderAction() {
   }
   el.innerHTML = h;
   const b = id => el.querySelector(id);
-  if (b('#aConfirm')) b('#aConfirm').onclick = e => call(e.target, async () => { await api('confirmForFloor', { project_id: p.project_id }); toast('Sent to the floor for thickness'); refreshProject(); });
+  if (b('#aConfirm')) b('#aConfirm').onclick = e => call(e.target, async () => { const j = await api('confirmForFloor', { project_id: p.project_id });
+    toast(j.to_measure ? (j.carried ? `${j.carried} board type(s) carried over; ${j.to_measure} sent to the floor to measure` : 'Sent to the floor for thickness') : 'All board thicknesses carried over from earlier readings — no new measuring needed', 5000); refreshProject(); });
   if (b('#aNewV')) b('#aNewV').onclick = () => go('upload', { pid: p.project_id });
   if (b('#aProceed')) b('#aProceed').onclick = e => { if (confirm('Release this project to nesting?')) call(e.target, async () => { await api('decide', { project_id: p.project_id, decision: 'PROCEED' }); toast('Released ✓'); refreshProject(); }); };
   if (b('#aGo')) b('#aGo').onclick = () => reasonDialog('Go ahead with OUT boards', 'Why is it safe to go ahead? (the owner will see this)', 'Send to owner', async note => { await api('decide', { project_id: p.project_id, decision: 'GO_AHEAD', reason: note }); toast('Sent to owner'); refreshProject(); });
@@ -639,8 +644,10 @@ function renderScan() {
     <div class="row" style="margin-top:10px"><button class="btn sec" id="btnType">⌨ Type code</button><button class="btn sec" id="btnCam">📷 Camera</button><button class="btn" id="btnMissing">Missing list</button></div>
     <h2>Last scans</h2><div class="list" id="recent"></div>`;
   const inp = $('#scanInput');
-  inp.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); const v = inp.value; inp.value = ''; if (v.trim()) handleScan(v); } });
-  inp.addEventListener('focus', scanStateUpdate); inp.addEventListener('blur', scanStateUpdate);
+  // Keys typed while the box had no focus are held in keyBuf; they go in front of what follows, so a code is never cut in two.
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === 'Tab') { e.preventDefault(); const v = keyBuf + inp.value; keyBuf = ''; inp.value = ''; if (v.trim()) handleScan(v); } });
+  inp.addEventListener('focus', () => { if (keyBuf) { inp.value = keyBuf + inp.value; keyBuf = ''; } scanStateUpdate(); });
+  inp.addEventListener('blur', scanStateUpdate);
   $('#scanState').onclick = () => inp.focus();
   const td = $('#toDetails'); if (td) td.onclick = () => go('project');
   $('#btnMissing').onclick = $('#tMiss').onclick = () => go('missing');
@@ -746,7 +753,7 @@ function renderUpload(arg) {
   if (!has(MAKERS)) { go('projects'); return; }
   upload = null; const ver = arg && arg.pid ? S.project : null;
   $('#app').innerHTML = `<h1>${ver ? 'New version of ' + esc(ver.project_name) : 'New project'}</h1>
-    ${ver ? `<p class="note">Upload the corrected Haisun export (same order no. <b>${esc(ver.order_no)}</b>). It becomes version ${+ver.active_version + 1}; version ${esc(ver.active_version)} is kept as history and is never scanned. The checks run again${ver.status !== 'DESIGNER_CHECK' ? ' and the thickness must be entered again' : ''}.</p>` : ''}
+    ${ver ? `<p class="note">Upload the corrected Haisun export (same order no. <b>${esc(ver.order_no)}</b>). It becomes version ${+ver.active_version + 1}; version ${esc(ver.active_version)} is kept as history and is never scanned. The checks run again. Thickness readings already taken are carried over; only new board types need measuring.</p>` : ''}
     <div class="card"><p style="margin-top:0"><b>1.</b> Choose the Excel file exported from Haisun (.xls or .xlsx).</p><input type="file" id="hFile" accept=".xls,.xlsx,.xlsm,.csv"></div><div id="hPrev"></div>`;
   $('#hFile').onchange = async e => { const f = e.target.files[0]; if (!f) return; $('#hPrev').innerHTML = '<p class="muted">Reading file…</p>';
     try { await loadXlsx(); upload = parseHaisun(XLSX.read(await f.arrayBuffer(), { type: 'array', cellText: true, cellDates: false }), f.name); drawUploadPreview(ver); }
@@ -811,7 +818,8 @@ function drawUploadPreview(ver) {
 async function renderHistory() {
   $('#app').innerHTML = '<h1>History — dispatched projects</h1><input type="search" id="hq" placeholder="Search name, order no., dealer, customer…"><div id="hl" class="muted" style="margin-top:10px">Loading…</div>';
   let list = [];
-  try { list = (await api('listProjects', { history: true })).projects.reverse(); } catch (e) { $('#hl').innerHTML = `<div class="err">${esc(e.message)}</div>`; return; }
+  try { list = (await api('listProjects', { history: true })).projects.reverse(); } catch (e) { if (S.screen === 'history') $('#hl').innerHTML = `<div class="err">${esc(e.message)}</div>`; return; }
+  if (S.screen !== 'history') return;   // the user left while it was loading
   const draw = () => { const q = $('#hq').value.trim().toUpperCase();
     const shown = list.filter(p => !q || [p.project_name, p.order_no, p.dealer, p.customer, p.project_id].join(' ').toUpperCase().includes(q));
     $('#hl').className = ''; $('#hl').innerHTML = shown.length ? shown.map(p => `<button class="card proj" data-id="${esc(p.project_id)}"><div class="t">${esc(p.project_name)}</div>
@@ -842,11 +850,12 @@ async function renderUsers() {
         catch (er) { e.target.disabled = false; m.querySelector('#uE').innerHTML = `<div class="err">${esc(er instanceof ApiError ? er.message : 'No connection.')}</div>`; } };
     });
   $('#uAdd').onclick = () => userDialog(null);
-  try { users = (await api('listUsers')).users; draw(); } catch (e) { $('#ul').innerHTML = `<div class="err">${esc(e.message)}</div>`; }
+  try { users = (await api('listUsers')).users; if (S.screen === 'users') draw(); } catch (e) { if (S.screen === 'users') $('#ul').innerHTML = `<div class="err">${esc(e.message)}</div>`; }
 }
 async function renderSettings() {
   if (!has(['OWNER'])) { go('projects'); return; }
   try { await api('settings'); } catch (e) {}
+  if (S.screen !== 'settings') return;   // the user left while it was loading
   const s = S.settings;
   const f = (k, label, help, attrs) => `<label class="f">${label}</label><input type="number" id="s_${k}" value="${esc(s[k])}" ${attrs}><div class="small muted">${help}</div>`;
   $('#app').innerHTML = `<h1>Settings</h1><div class="card">
