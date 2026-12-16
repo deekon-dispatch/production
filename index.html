@@ -123,7 +123,7 @@ video{width:100%;border-radius:12px;background:#000}
    DEEKON PRODUCTION CONTROL — phone & office app
    © 2026 Deekon Interiors. All rights reserved. Confidential.
    ===================================================================== */
-const APP_VERSION = '2.0.3';
+const APP_VERSION = '2.1.0';
 const SYNC_EVERY_MS = 8000, PULL_EVERY_MS = 20000;
 const RESULT_TEXT = { VALID: 'OK ✓', DUPLICATE: 'DUPLICATE', NOT_IN_MASTER: 'NOT IN LIST', WRONG_PROJECT: 'WRONG PROJECT', REJECTED: 'REJECTED', VOID: 'CLEARED' };
 const STATUS_TEXT = { DESIGNER_CHECK: 'Designer check', AWAITING_THICKNESS: 'Awaiting thickness', DESIGNER_DECISION: 'Designer decision',
@@ -131,7 +131,7 @@ const STATUS_TEXT = { DESIGNER_CHECK: 'Designer check', AWAITING_THICKNESS: 'Awa
 const STEPS = ['DESIGNER_CHECK', 'AWAITING_THICKNESS', 'DESIGNER_DECISION', 'RELEASED', 'APPROVED', 'DISPATCHED'];
 const PRE_RELEASE = ['DESIGNER_CHECK', 'AWAITING_THICKNESS', 'DESIGNER_DECISION', 'AWAITING_GO_AHEAD'];
 const SCANNABLE = ['RELEASED', 'APPROVED'];
-const MAKERS = ['DESIGNER', 'OFFICE', 'OWNER'], FLOOR = ['SUPERVISOR', 'OFFICE', 'OWNER'];
+const MAKERS = ['DESIGNER', 'OFFICE', 'OWNER'], FLOOR = ['SUPERVISOR', 'OFFICE', 'OWNER'], MEASURERS = ['SUPERVISOR', 'OWNER'];
 const NEEDS_YOU = { DESIGNER: ['DESIGNER_CHECK', 'DESIGNER_DECISION'], SUPERVISOR: ['AWAITING_THICKNESS', 'RELEASED', 'APPROVED'],
   OWNER: ['AWAITING_GO_AHEAD'], OFFICE: ['DESIGNER_CHECK', 'DESIGNER_DECISION'], OPERATOR: ['RELEASED'] };
 
@@ -462,18 +462,23 @@ function renderAction() {
     if (c1 && +c1.count) h += `<div class="err"><b>${c1.count} data errors</b> (check 1). Fix them in Haisun and upload a new version.</div>`;
     else if (needNote.length) h += `<div class="note">Add a note for each flagged check (${needNote.map(c => c.check_no).join(', ')}), or fix it in Haisun and upload a new version.</div>`;
     else h += '<div class="okbox">All checks are clear or noted. Ready to send to the floor.</div>';
+    const ver = S.versions.find(v => String(v.version) === String(p.active_version)) || {};
+    const core = (ver.core_may_change || S.settings.hdhmr_may_replace_ply || 'YES') === 'YES';
+    h += `<label style="display:flex;gap:8px;align-items:center;margin-top:10px;font-weight:700"><input type="checkbox" id="coreTick" style="width:22px;height:22px" ${core ? 'checked' : ''} ${has(MAKERS) ? '' : 'disabled'}> Core may be changed (Ply to HDHMR, check 6)</label>`;
     if (has(MAKERS)) h += `<div class="row" style="margin-top:10px"><button class="btn green" id="aConfirm" ${(c1 && +c1.count) || needNote.length ? 'disabled' : ''}>Confirm for floor ▶</button><button class="btn sec" id="aNewV">⬆ Upload new version</button></div>`;
     else h += '<p class="muted small">Waiting for the designer.</p>';
     h += '</div>';
   } else if (st === 'AWAITING_THICKNESS') {
     const done = S.thickness.filter(t => t.result).length;
     h = `<div class="card"><b>Step 2 · Thickness.</b> After pressing, the supervisor measures one sample board of each type: <b>6 readings</b> (3 along each long edge), 2 decimals. Entered: <b>${done} / ${S.thickness.length}</b>.
-      ${has(FLOOR) ? '' : '<p class="muted small">Waiting for the supervisor.</p>'}</div>`;
+      ${has(MEASURERS) ? '' : '<p class="muted small">Waiting for the supervisor.</p>'}</div>`;
   } else if (st === 'DESIGNER_DECISION') {
     const out = S.thickness.filter(t => t.result === 'OUT');
     h = `<div class="card"><b>Step 3 · Designer decision.</b> ${out.length ? `<div class="err"><b>${out.length} board type(s) OUT</b> of ±${esc(S.settings.tolerance_mm)} mm: ${out.map(t => esc(t.board_type) + ' (avg ' + esc(t.average) + ')').join(', ')}.</div>` : '<div class="okbox">All board types are within tolerance.</div>'}`;
     const rej = lastLog('GO_AHEAD_REJECTED'); if (rej && S.log.indexOf(rej) > S.log.indexOf(lastLog('GO_AHEAD_REQUESTED') || {})) h += `<div class="note">Owner rejected the go-ahead: ${esc(rej.note)}</div>`;
+    const me = S.user.name.trim().toLowerCase(), measured = S.thickness.some(t => String(t.entered_by).trim().toLowerCase() === me);
     if (has(MAKERS)) h += out.length ? `<div class="row" style="margin-top:10px"><button class="btn sec" id="aNewV">⬆ New version (actual thickness)</button><button class="btn orange" id="aGo">Go ahead (needs owner)</button></div>` :
+      measured ? '<p class="note">You measured board thickness for this version, so someone else must release it (the designer or the owner).</p>' :
       `<div class="row" style="margin-top:10px"><button class="btn green" id="aProceed">Proceed — release to nesting ▶</button></div>`;
     else h += '<p class="muted small">Waiting for the designer.</p>';
     h += '</div>';
@@ -489,6 +494,9 @@ function renderAction() {
   if (b('#aConfirm')) b('#aConfirm').onclick = e => call(e.target, async () => { const j = await api('confirmForFloor', { project_id: p.project_id });
     toast(j.to_measure ? (j.carried ? `${j.carried} board type(s) carried over; ${j.to_measure} sent to the floor to measure` : 'Sent to the floor for thickness') : 'All board thicknesses carried over from earlier readings — no new measuring needed', 5000); refreshProject(); });
   if (b('#aNewV')) b('#aNewV').onclick = () => go('upload', { pid: p.project_id });
+  const ct = b('#coreTick'); if (ct && has(MAKERS)) ct.onchange = () => call(ct, async () => {
+    await api('setCoreChange', { project_id: p.project_id, allowed: ct.checked });
+    toast(ct.checked ? 'Core may be changed: check 6 redone' : 'Core stays as designed: check 6 redone'); refreshProject(); });
   if (b('#aProceed')) b('#aProceed').onclick = e => { if (confirm('Release this project to nesting?')) call(e.target, async () => { await api('decide', { project_id: p.project_id, decision: 'PROCEED' }); toast('Released ✓'); refreshProject(); }); };
   if (b('#aGo')) b('#aGo').onclick = () => reasonDialog('Go ahead with OUT boards', 'Why is it safe to go ahead? (the owner will see this)', 'Send to owner', async note => { await api('decide', { project_id: p.project_id, decision: 'GO_AHEAD', reason: note }); toast('Sent to owner'); refreshProject(); });
   if (b('#aApprove')) b('#aApprove').onclick = () => reasonDialog('Approve go-ahead', 'Note (optional)', 'Approve', async note => { await api('ownerDecision', { project_id: p.project_id, approve: true, note }); toast('Approved — released'); refreshProject(); }, true);
@@ -508,10 +516,10 @@ function reasonDialog(title, label, okText, fn, optional) {
 /* ---------------- thickness ---------------- */
 function renderThickness() {
   const el = $('#thBox'); if (!S.thickness.length) { el.innerHTML = ''; return; }
-  const st = S.project.status, canEnter = has(FLOOR) && ['AWAITING_THICKNESS', 'DESIGNER_DECISION'].includes(st);
-  el.innerHTML = `<h2>Board thickness (tolerance ±${esc(S.thickness[0].tolerance_mm || S.settings.tolerance_mm)} mm)</h2>` +
+  const st = S.project.status, canEnter = has(MEASURERS) && ['AWAITING_THICKNESS', 'DESIGNER_DECISION'].includes(st);
+  el.innerHTML = `<h2>Board thickness (average ±${esc(S.thickness[0].tolerance_mm || S.settings.tolerance_mm)} mm, each reading ±${esc(S.thickness[0].reading_limit_mm || S.settings.reading_limit_mm)} mm)</h2>` +
     S.thickness.map((t, i) => `<div class="card" style="padding:12px">
-      <div class="row" style="align-items:center"><div style="flex:3"><b style="font-size:17px">${esc(t.board_type)}</b> <span class="muted small">declared ${esc(t.declared_mm)} mm${t.customer_supplied === 'YES' ? ' · customer-supplied' : ''}</span></div>
+      <div class="row" style="align-items:center"><div style="flex:3"><b style="font-size:17px">${esc(t.board_type)}</b> <span class="muted small">declared ${esc(t.declared_mm)} mm${t.panels ? ' · ' + esc(t.panels) + ' panels' : ''}${t.customer_supplied === 'YES' ? ' · customer-supplied' : ''}</span></div>
         <div style="flex:0">${t.result ? `<span class="s s-${esc(t.result)}" style="font-size:15px">${esc(t.result)}</span>` : '<span class="tag t-info">Not entered</span>'}</div></div>
       ${t.r1 ? `<div class="small" style="margin-top:6px">Side A: <b>${[t.r1, t.r2, t.r3].map(esc).join(' · ')}</b> &nbsp; Side B: <b>${[t.r4, t.r5, t.r6].map(esc).join(' · ')}</b></div>
         <div style="margin-top:4px">Average <b>${esc(t.average)} mm</b> <span class="small muted">(min ${esc(t.min)}, max ${esc(t.max)}) · ${esc(t.entered_by)} ${esc(ddmm(t.entered_at))}</span></div>` : ''}
@@ -520,9 +528,9 @@ function renderThickness() {
   el.querySelectorAll('[data-i]').forEach(b => b.onclick = () => thicknessDialog(S.thickness[b.dataset.i]));
 }
 function thicknessDialog(t) {
-  const tol = Number(S.settings.tolerance_mm), dec = Number(t.declared_mm);
+  const tol = Number(S.settings.tolerance_mm), lim = Number(S.settings.reading_limit_mm || 0.5), dec = Number(t.declared_mm);
   const old = [t.r1, t.r2, t.r3, t.r4, t.r5, t.r6];
-  openModal(`<h2 style="margin-top:0">${esc(t.board_type)}</h2><p class="small">Declared <b>${dec} mm</b> · tolerance ±${tol} mm. Measure one pressed sample board: 3 points along each long edge (near one end, middle, near the other end). 2 decimals.</p>
+  openModal(`<h2 style="margin-top:0">${esc(t.board_type)}</h2><p class="small">Declared <b>${dec} mm</b> · average within ±${tol} mm, each reading within ±${lim} mm. Measure one pressed sample board: 3 points along each long edge (near one end, middle, near the other end). 2 decimals.</p>
     <label class="f">Side A</label><div class="rd">${[0,1,2].map(i => `<input type="number" step="0.01" inputmode="decimal" id="r${i}" value="${esc(old[i] || '')}">`).join('')}</div>
     <label class="f">Side B</label><div class="rd">${[3,4,5].map(i => `<input type="number" step="0.01" inputmode="decimal" id="r${i}" value="${esc(old[i] || '')}">`).join('')}</div>
     <label style="display:flex;gap:8px;align-items:center;margin-top:12px;font-weight:700"><input type="checkbox" id="cs" style="width:22px;height:22px" ${t.customer_supplied === 'YES' ? 'checked' : ''}> Customer-supplied board</label>
@@ -530,8 +538,10 @@ function thicknessDialog(t) {
     <div class="row" style="margin-top:12px"><button class="btn sec" id="thC">Cancel</button><button class="btn" id="thOk">Save</button></div>`, m => {
     const vals = () => [0,1,2,3,4,5].map(i => m.querySelector('#r' + i).value.trim());
     const prev = () => { const v = vals().map(Number); if (vals().some(x => x === '')) { m.querySelector('#thPrev').innerHTML = '<span class="muted small">Enter all 6 readings.</span>'; return; }
-      const avg = Math.round(v.reduce((a, b) => a + b, 0) / 6 * 100) / 100, ok = Math.abs(avg - dec) <= tol + 1e-9, off = v.filter(x => Math.abs(x - dec) > tol + 1e-9).length;
-      m.querySelector('#thPrev').innerHTML = `<div class="${ok ? 'okbox' : 'err'}">Average <b>${avg.toFixed(2)} mm</b> → <b>${ok ? 'OK' : 'OUT'}</b>${off ? ` · ⚠ ${off} reading(s) outside ±${tol}` : ''}</div>`; };
+      // Preview only: the server decides and stores the result.
+      const avg = Math.round(v.reduce((a, b) => a + b, 0) / 6 * 100) / 100, far = v.filter(x => Math.abs(x - dec) > lim + 1e-9).length;
+      const ok = Math.abs(avg - dec) <= tol + 1e-9 && !far, off = v.filter(x => Math.abs(x - dec) > tol + 1e-9).length;
+      m.querySelector('#thPrev').innerHTML = `<div class="${ok ? 'okbox' : 'err'}">Average <b>${avg.toFixed(2)} mm</b> → <b>${ok ? 'OK' : 'OUT'}</b>${far ? ` · ${far} reading(s) beyond ±${lim}` : off ? ` · ⚠ ${off} reading(s) outside ±${tol}` : ''}</div>`; };
     m.querySelectorAll('input[type=number]').forEach(i => i.oninput = prev); prev();
     m.querySelector('#thC').onclick = closeModal;
     m.querySelector('#thOk').onclick = async e => {
@@ -613,7 +623,8 @@ function renderDispatchBox() {
       ${canApprove ? '<button class="btn green" id="dApprove">Approve dispatch</button>' : ''}
       ${st === 'APPROVED' && has(FLOOR) ? '<button class="btn green" id="dDisp">Mark as dispatched</button>' : ''}</div>
     ${st === 'RELEASED' && c.missing > 0 && !has(['OWNER']) && has(FLOOR) ? '<p class="note">Panels are missing: only the OWNER can approve this dispatch.</p>' : ''}
-    ${st === 'RELEASED' && has(['SUPERVISOR', 'OWNER']) ? '<p><button class="btn sm sec" id="dClear">Clear test scans</button></p>' : ''}
+    ${st === 'RELEASED' && (has(['OWNER']) || (has(['SUPERVISOR']) && c.valid < Number(S.settings.clear_scan_limit || 10))) ? '<p><button class="btn sm sec" id="dClear">Clear test scans</button></p>'
+      : st === 'RELEASED' && has(['SUPERVISOR']) ? `<p class="small muted">${c.valid} panels scanned. Only the OWNER can clear scans now.</p>` : ''}
     <h3>Exceptions (${exc.length})</h3>${exc.length ? tableHTML({ head: ['Time', 'Code', 'Result', 'By', 'Note'], num: [], rows: exc.slice(0, 200).map(s => [String(s.scanned_at).slice(5, 16), s.code, RESULT_TEXT[s.result] || s.result, s.operator, (s.info || '') + (s.manual ? ' (typed)' : '')]) }) : '<p class="muted small">No duplicate or invalid scans.</p>'}`;
   el.querySelector('#dMiss').onclick = el.querySelector('#dMissBtn').onclick = () => go('missing');
   el.querySelector('#dExport').onclick = exportDispatch;
@@ -860,6 +871,8 @@ async function renderSettings() {
   const f = (k, label, help, attrs) => `<label class="f">${label}</label><input type="number" id="s_${k}" value="${esc(s[k])}" ${attrs}><div class="small muted">${help}</div>`;
   $('#app').innerHTML = `<h1>Settings</h1><div class="card">
     ${f('tolerance_mm', 'Thickness tolerance (± mm)', 'Average of the 6 readings vs declared. 0 to 0.5 mm.', 'step="0.05" min="0" max="0.5"')}
+    ${f('reading_limit_mm', 'Single-reading limit (± mm)', 'Any one reading further off than this makes the board OUT. 0.25 to 1 mm.', 'step="0.05" min="0.25" max="1"')}
+    ${f('clear_scan_limit', 'Supervisor may clear scans below (panels scanned)', 'From this many scanned panels only the owner can clear test scans.', 'min="1" max="1000"')}
     ${f('low_use_pct', 'Low-use board below (%)', 'Check 5 and 6.', 'min="5" max="90"')}
     <label class="f">HDHMR may replace Ply (check 6)</label><select id="s_hdhmr_may_replace_ply"><option ${s.hdhmr_may_replace_ply === 'YES' ? 'selected' : ''}>YES</option><option ${s.hdhmr_may_replace_ply === 'NO' ? 'selected' : ''}>NO</option></select>
     <div class="row"><div>${f('board_length', 'Default board length (mm)', '', '')}</div><div>${f('board_width', 'Default board width (mm)', '', '')}</div></div>
@@ -868,7 +881,7 @@ async function renderSettings() {
     <div class="row"><div>${f('pin_attempts', 'Wrong PIN attempts before lock', '', 'min="3" max="20"')}</div><div>${f('lock_minutes', 'Lock time (minutes)', '', 'min="1" max="240"')}</div></div>
     <div id="sE"></div><button class="btn big" id="sSave" style="margin-top:12px">Save settings</button></div><p class="small muted">Every change is recorded with your name and the time.</p>`;
   $('#sSave').onclick = e => call(e.target, async () => {
-    const keys = ['tolerance_mm', 'low_use_pct', 'hdhmr_may_replace_ply', 'board_length', 'board_width', 'band_sizes', 'band_wastage_pct', 'pin_attempts', 'lock_minutes'];
+    const keys = ['tolerance_mm', 'reading_limit_mm', 'clear_scan_limit', 'low_use_pct', 'hdhmr_may_replace_ply', 'board_length', 'board_width', 'band_sizes', 'band_wastage_pct', 'pin_attempts', 'lock_minutes'];
     const out = {}; keys.forEach(k => out[k] = $('#s_' + k).value);
     await api('saveSettings', { settings: out }); await DB.set('settings', S.settings); toast('Settings saved ✓'); renderSettings();
   });
